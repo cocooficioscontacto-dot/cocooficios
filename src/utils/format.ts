@@ -36,6 +36,19 @@ export function buildWhatsappUrl(phone: string, text?: string): string {
   return `https://wa.me/${clean}${query}`;
 }
 
+export function formatWhatsappDisplay(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.startsWith('549') && digits.length === 13) {
+    return `+54 9 ${digits.slice(3, 7)} ${digits.slice(7)}`;
+  }
+  if (digits.startsWith('54') && digits.length === 12) {
+    return `+54 ${digits.slice(2, 6)} ${digits.slice(6)}`;
+  }
+  return trimmed;
+}
+
 export function getAverageRating(reviews: Review[]): number {
   if (!reviews.length) return 0;
   const sum = reviews.reduce((acc, r) => acc + r.rating, 0);

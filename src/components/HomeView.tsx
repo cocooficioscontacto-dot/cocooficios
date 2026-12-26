@@ -278,7 +278,7 @@ export function HomeView() {
             {/* Columna izquierda: Título y Buscador */}
             <div className="lg:col-span-7 flex flex-col justify-center">
               <p className="text-sm font-bold text-[#2042a3] mb-3 tracking-wide">
-                Directorio local de oficios y servicios
+                Somos el punto de encuentro de oficios y servicios de toda la región
               </p>
               <h1
                 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-[#2042a3] leading-[1.08] tracking-tight mb-5"

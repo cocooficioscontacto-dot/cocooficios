@@ -19,6 +19,7 @@ import {
   buildWhatsappUrl,
   formatDateES,
   formatDaysShort,
+  formatWhatsappDisplay,
   getAverageRating,
   getInitials,
 } from '../utils/format';
@@ -55,6 +56,8 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
 
   const avg = getAverageRating(pro.reviews);
   const isOwner = currentProfessional?.id === pro.id;
+  const rawWhatsapp = pro.whatsapp || pro.phone;
+  const displayWhatsapp = formatWhatsappDisplay(rawWhatsapp);
 
   const handleReviewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,10 +164,10 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
             </div>
           </div>
 
-          <div className="flex flex-col gap-2.5 md:items-end shrink-0">
+          <div className="flex flex-col gap-2 md:items-end shrink-0">
             <a
               href={buildWhatsappUrl(
-                pro.whatsapp || pro.phone,
+                rawWhatsapp,
                 `Hola ${pro.firstName}! Te vi en COCO-OFICIOS y quería hacerte una consulta sobre ${
                   pro.categories[0] || 'tus servicios'
                 }.`
@@ -176,6 +179,11 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
               <MessageCircle className="w-4.5 h-4.5" />
               <span>Escribir por WhatsApp</span>
             </a>
+            {displayWhatsapp && (
+              <p className="text-sm font-bold text-slate-900 tabular-nums text-center md:text-right">
+                WhatsApp: {displayWhatsapp}
+              </p>
+            )}
             <p className="text-xs text-slate-500 text-center md:text-right">
               Contacto directo · Sin comisiones
             </p>
@@ -366,6 +374,28 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
         <aside className="lg:col-span-4 space-y-6">
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-5">
             <h2 className="text-base font-bold text-[#2042a3]">Datos y condiciones</h2>
+
+            {displayWhatsapp && (
+              <div className="flex items-start gap-3">
+                <MessageCircle className="w-4.5 h-4.5 text-[#2042a3] shrink-0 mt-0.5" />
+                <div className="text-sm text-slate-700">
+                  <p className="font-semibold text-slate-900">WhatsApp de contacto</p>
+                  <a
+                    href={buildWhatsappUrl(
+                      rawWhatsapp,
+                      `Hola ${pro.firstName}! Te vi en COCO-OFICIOS y quería hacerte una consulta sobre ${
+                        pro.categories[0] || 'tus servicios'
+                      }.`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm font-bold text-[#2042a3] hover:underline tabular-nums"
+                  >
+                    {displayWhatsapp}
+                  </a>
+                </div>
+              </div>
+            )}
 
             {pro.schedules.length > 0 && (
               <div className="flex items-start gap-3">

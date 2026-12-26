@@ -43,6 +43,12 @@ function loadJson<T>(key: string, fallback: T): T {
   }
 }
 
+function sortCategoriesAlpha(list: Category[]): Category[] {
+  return [...list].sort((a, b) =>
+    a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })
+  );
+}
+
 export interface ToastItem {
   id: string;
   message: string;
@@ -138,7 +144,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     loadJson(STORAGE_KEYS.professionals, INITIAL_PROFESSIONALS)
   );
   const [categories, setCategories] = useState<Category[]>(() =>
-    loadJson(STORAGE_KEYS.categories, INITIAL_CATEGORIES)
+    sortCategoriesAlpha(loadJson(STORAGE_KEYS.categories, INITIAL_CATEGORIES))
   );
   const [cities, setCities] = useState<City[]>(() =>
     loadJson(STORAGE_KEYS.cities, INITIAL_CITIES)
@@ -556,16 +562,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (name: string, description: string, iconName = 'Wrench', imageUrl?: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
-      setCategories((prev) => [
-        ...prev,
-        {
-          id: generateId('cat'),
-          name: cleanName,
-          description: description.trim(),
-          iconName,
-          ...(imageUrl ? { imageUrl } : {}),
-        },
-      ]);
+      setCategories((prev) =>
+        sortCategoriesAlpha([
+          ...prev,
+          {
+            id: generateId('cat'),
+            name: cleanName,
+            description: description.trim(),
+            iconName,
+            ...(imageUrl ? { imageUrl } : {}),
+          },
+        ])
+      );
       showToast(`Categoría "${cleanName}" agregada.`);
     },
     [showToast]
@@ -585,20 +593,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             }))
           );
         }
-        return prev.map((c) => {
-          if (c.id !== id) return c;
-          const next: Category = {
-            ...c,
-            name: cleanName,
-            description: description.trim(),
-          };
-          if (imageUrl) {
-            next.imageUrl = imageUrl;
-          } else {
-            delete next.imageUrl;
-          }
-          return next;
-        });
+        return sortCategoriesAlpha(
+          prev.map((c) => {
+            if (c.id !== id) return c;
+            const next: Category = {
+              ...c,
+              name: cleanName,
+              description: description.trim(),
+            };
+            if (imageUrl) {
+              next.imageUrl = imageUrl;
+            } else {
+              delete next.imageUrl;
+            }
+            return next;
+          })
+        );
       });
       showToast('Categoría actualizada.');
     },

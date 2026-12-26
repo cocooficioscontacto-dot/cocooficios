@@ -38,6 +38,7 @@ export function DashboardView() {
   } = useApp();
 
   const [businessName, setBusinessName] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
   const [bio, setBio] = useState('');
   const [workingZones, setWorkingZones] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -71,6 +72,7 @@ export function DashboardView() {
   const syncFormFromProfessional = () => {
     if (!currentProfessional) return;
     setBusinessName(currentProfessional.businessName);
+    setWhatsapp(currentProfessional.whatsapp || currentProfessional.phone || '');
     setBio(currentProfessional.bio);
     setWorkingZones(currentProfessional.workingZones);
     setCategories(currentProfessional.categories);
@@ -127,6 +129,7 @@ export function DashboardView() {
     e.preventDefault();
     updateProfessional(currentProfessional.id, {
       businessName: businessName.trim() || `${currentProfessional.firstName} ${currentProfessional.lastName}`,
+      whatsapp: whatsapp.trim(),
       bio: bio.slice(0, 1500),
       workingZones,
       baseCity: workingZones[0] || currentProfessional.baseCity,
@@ -426,6 +429,22 @@ export function DashboardView() {
                 onChange={(e) => setBusinessName(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                Número de WhatsApp (visible en tu perfil público)
+              </label>
+              <input
+                type="tel"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                placeholder="Ej: 3549521840 o +54 9 3549 521840"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+              />
+              <p className="text-xs text-slate-500 mt-1.5 leading-snug">
+                Las personas verán este número en tu perfil público y podrán escribirte directo por WhatsApp.
+              </p>
             </div>
 
             <div>
