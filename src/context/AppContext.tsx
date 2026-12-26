@@ -106,8 +106,8 @@ interface AppContextValue {
   sendAdminMessage: (id: string, text: string) => void;
   markAdminMessagesRead: (id: string) => void;
 
-  addCategory: (name: string, description: string, iconName?: string) => void;
-  updateCategory: (id: string, name: string, description: string) => void;
+  addCategory: (name: string, description: string, iconName?: string, imageUrl?: string) => void;
+  updateCategory: (id: string, name: string, description: string, imageUrl?: string) => void;
   deleteCategory: (id: string) => void;
 
   addCity: (name: string, province: string) => void;
@@ -176,7 +176,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [professionals]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(categories));
+    try {
+      localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(categories));
+    } catch {
+      // Silenciar si la cuota de localStorage está llena
+    }
   }, [categories]);
 
   useEffect(() => {
@@ -549,12 +553,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addCategory = useCallback(
-    (name: string, description: string, iconName = 'Wrench') => {
+    (name: string, description: string, iconName = 'Wrench', imageUrl?: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
       setCategories((prev) => [
         ...prev,
-        { id: generateId('cat'), name: cleanName, description: description.trim(), iconName },
+        {
+          id: generateId('cat'),
+          name: cleanName,
+          description: description.trim(),
+          iconName,
+          ...(imageUrl ? { imageUrl } : {}),
+        },
       ]);
       showToast(`Categoría "${cleanName}" agregada.`);
     },
@@ -562,20 +572,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateCategory = useCallback(
-    (id: string, name: string, description: string) => {
+    (id: string, name: string, description: string, imageUrl?: string) => {
+      const cleanName = name.trim();
+      if (!cleanName) return;
       setCategories((prev) => {
         const old = prev.find((c) => c.id === id);
-        if (old && old.name !== name.trim()) {
+        if (old && old.name !== cleanName) {
           setProfessionals((pros) =>
             pros.map((p) => ({
               ...p,
-              categories: p.categories.map((cat) => (cat === old.name ? name.trim() : cat)),
+              categories: p.categories.map((cat) => (cat === old.name ? cleanName : cat)),
             }))
           );
         }
-        return prev.map((c) =>
-          c.id === id ? { ...c, name: name.trim(), description: description.trim() } : c
-        );
+        return prev.map((c) => {
+          if (c.id !== id) return c;
+          const next: Category = {
+            ...c,
+            name: cleanName,
+            description: description.trim(),
+          };
+          if (imageUrl) {
+            next.imageUrl = imageUrl;
+          } else {
+            delete next.imageUrl;
+          }
+          return next;
+        });
       });
       showToast('Categoría actualizada.');
     },

@@ -177,6 +177,7 @@ export function HomeView() {
   } = useApp();
 
   const [heroImgError, setHeroImgError] = useState(false);
+  const [failedCatImages, setFailedCatImages] = useState<Record<string, boolean>>({});
   const [hasSearched, setHasSearched] = useState(false);
   const [showRequestModal, setShowRequestModal] = useState(false);
 
@@ -580,12 +581,18 @@ export function HomeView() {
                       : 'border-slate-200 hover:border-[#2042a3]'
                   }`}
                 >
-                  {cat.imageUrl ? (
+                  {cat.imageUrl && !failedCatImages[cat.imageUrl] ? (
                     <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
                       <img
                         src={cat.imageUrl}
                         alt={cat.name}
                         referrerPolicy="no-referrer"
+                        onError={() =>
+                          setFailedCatImages((prev) => ({
+                            ...prev,
+                            [cat.imageUrl as string]: true,
+                          }))
+                        }
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </div>
