@@ -102,7 +102,7 @@ export function DashboardView() {
   if (!currentProfessional) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold text-slate-900 mb-3">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
           Iniciá sesión para ver tu panel
         </h1>
         <button
@@ -170,25 +170,25 @@ export function DashboardView() {
   const statusTone =
     currentProfessional.subscriptionStatus === 'Al día' ||
     currentProfessional.subscriptionStatus === 'Mes gratis activo'
-      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
       : currentProfessional.subscriptionStatus === 'Pendiente'
-        ? 'bg-amber-50 border-amber-200 text-amber-800'
-        : 'bg-red-50 border-red-200 text-red-800';
+        ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+        : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-800 dark:text-red-300';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-fade-in space-y-8">
       {/* Mensajes internos del Administrador */}
       {currentProfessional.adminMessages.length > 0 && unreadMessages.length > 0 && (
-        <div className="rounded-2xl bg-[#eef2fc] border border-[#2042a3]/25 p-5 space-y-3">
+        <div className="rounded-2xl bg-[#eef2fc] dark:bg-slate-800/80 border border-[#2042a3]/25 dark:border-blue-500/30 p-5 space-y-3">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-[#2042a3] font-bold text-sm">
+            <div className="flex items-center gap-2 text-[#2042a3] dark:text-blue-400 font-bold text-sm">
               <Bell className="w-4.5 h-4.5" />
               <span>Avisos de COCO-OFICIOS ({unreadMessages.length})</span>
             </div>
             <button
               type="button"
               onClick={() => markAdminMessagesRead(currentProfessional.id)}
-              className="text-xs font-semibold text-[#2042a3] hover:underline"
+              className="text-xs font-semibold text-[#2042a3] dark:text-blue-400 hover:underline"
             >
               Marcar como leídos
             </button>
@@ -197,10 +197,10 @@ export function DashboardView() {
             {unreadMessages.map((msg) => (
               <div
                 key={msg.id}
-                className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-100"
               >
                 <p>{msg.text}</p>
-                <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                   {formatDateES(msg.date)}
                 </p>
               </div>
@@ -257,9 +257,9 @@ export function DashboardView() {
         {/* COLUMNA LATERAL: Ayuda, Seguridad, Suscripción */}
         <aside className="lg:col-span-4 space-y-6 order-1 lg:order-2">
           {/* Tarjeta Suscripción y Pagos (solo visible para el profesional) */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#2042a3] flex items-center gap-2">
+              <h2 className="text-base font-bold text-[#2042a3] dark:text-blue-400 flex items-center gap-2">
                 <CreditCard className="w-4.5 h-4.5" />
                 <span>Suscripción y Pagos</span>
               </h2>
@@ -270,42 +270,42 @@ export function DashboardView() {
             </div>
 
             <div className="space-y-1">
-              <p className="text-xs text-slate-500">Cuota mensual vigente</p>
-              <p className="text-2xl font-extrabold text-slate-900 tabular-nums">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Cuota mensual vigente</p>
+              <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
                 {formatARS(subscriptionConfig.monthlyPrice)}{' '}
-                <span className="text-xs font-semibold text-slate-500">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {subscriptionConfig.currency} / mes
                 </span>
               </p>
-              <p className="text-xs text-slate-600 leading-relaxed pt-1">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pt-1">
                 Primer mes gratis. El vencimiento es{' '}
-                <strong>{subscriptionConfig.dueWindowText}</strong>. Una vez que transferís,
+                <strong className="text-slate-900 dark:text-white">{subscriptionConfig.dueWindowText}</strong>. Una vez que transferís,
                 enviá tu comprobante por WhatsApp para mantener tu perfil visible.
               </p>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3 text-xs">
               <div>
-                <p className="text-slate-500">Banco / Billetera</p>
-                <p className="font-semibold text-slate-900">{subscriptionConfig.bankName}</p>
+                <p className="text-slate-500 dark:text-slate-400">Banco / Billetera</p>
+                <p className="font-semibold text-slate-900 dark:text-white">{subscriptionConfig.bankName}</p>
               </div>
               <div>
-                <p className="text-slate-500">Titular</p>
-                <p className="font-semibold text-slate-900">
+                <p className="text-slate-500 dark:text-slate-400">Titular</p>
+                <p className="font-semibold text-slate-900 dark:text-white">
                   {subscriptionConfig.accountHolder}
                 </p>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-slate-500">CBU / CVU</p>
-                  <p className="font-bold text-slate-900 tabular-nums truncate">
+                  <p className="text-slate-500 dark:text-slate-400">CBU / CVU</p>
+                  <p className="font-bold text-slate-900 dark:text-white tabular-nums truncate">
                     {subscriptionConfig.cbu}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy(subscriptionConfig.cbu, 'cbu')}
-                  className="p-2 rounded-lg border border-slate-200 bg-white text-[#2042a3] hover:bg-[#eef2fc] shrink-0"
+                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-[#2042a3] dark:text-blue-400 hover:bg-[#eef2fc] dark:hover:bg-slate-700 shrink-0"
                   aria-label="Copiar CBU"
                 >
                   {copiedField === 'cbu' ? (
@@ -317,15 +317,15 @@ export function DashboardView() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-slate-500">Alias</p>
-                  <p className="font-bold text-slate-900 truncate">
+                  <p className="text-slate-500 dark:text-slate-400">Alias</p>
+                  <p className="font-bold text-slate-900 dark:text-white truncate">
                     {subscriptionConfig.alias}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy(subscriptionConfig.alias, 'alias')}
-                  className="p-2 rounded-lg border border-slate-200 bg-white text-[#2042a3] hover:bg-[#eef2fc] shrink-0"
+                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-[#2042a3] dark:text-blue-400 hover:bg-[#eef2fc] dark:hover:bg-slate-700 shrink-0"
                   aria-label="Copiar Alias"
                 >
                   {copiedField === 'alias' ? (
@@ -352,17 +352,17 @@ export function DashboardView() {
           </section>
 
           {/* Seguridad y Confianza */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
-            <div className="flex items-center gap-2.5 text-[#2042a3]">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3">
+            <div className="flex items-center gap-2.5 text-[#2042a3] dark:text-blue-400">
               <ShieldCheck className="w-5 h-5" />
               <h2 className="text-base font-bold">Seguridad y Confianza</h2>
             </div>
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Centro de Verificación
             </p>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               Estado actual:{' '}
-              <strong className="text-slate-900">
+              <strong className="text-slate-900 dark:text-white">
                 {currentProfessional.verificationStatus}
               </strong>
               . Los perfiles verificados por el equipo generan mayor confianza en las
@@ -375,18 +375,18 @@ export function DashboardView() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex text-sm font-bold text-[#2042a3] hover:underline"
+              className="inline-flex text-sm font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
             >
               Solicitar verificación →
             </a>
           </section>
 
           {/* Ayuda por WhatsApp */}
-          <section className="bg-[#eef2fc] border border-[#2042a3]/20 rounded-2xl p-6 space-y-2.5">
-            <h2 className="text-base font-bold text-[#2042a3]">
+          <section className="bg-[#eef2fc] dark:bg-slate-800/80 border border-[#2042a3]/20 dark:border-blue-500/30 rounded-2xl p-6 space-y-2.5">
+            <h2 className="text-base font-bold text-[#2042a3] dark:text-blue-300">
               ¿Necesitás ayuda con tu perfil?
             </h2>
-            <p className="text-sm text-slate-700 leading-relaxed">
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               Si querés actualizar fotos, sumar un oficio o tenés dudas con tu cuenta,
               escribinos directo.
             </p>
@@ -397,7 +397,7 @@ export function DashboardView() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2042a3] hover:underline pt-1"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2042a3] dark:text-blue-400 hover:underline pt-1"
             >
               <span>Hablar por WhatsApp →</span>
             </a>
@@ -408,31 +408,31 @@ export function DashboardView() {
         <div className="lg:col-span-8 space-y-8 order-2 lg:order-1">
           <form
             onSubmit={handleSaveProfile}
-            className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6"
           >
-            <div className="pb-4 border-b border-slate-100">
-              <h2 className="text-xl font-extrabold text-[#2042a3]">
+            <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-xl font-extrabold text-[#2042a3] dark:text-blue-400">
                 Editor de mi perfil público
               </h2>
-              <p className="text-sm text-slate-600 mt-1">
+              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                 Todos los cambios que guardes se reflejan al instante en el buscador.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                 Nombre del negocio o título profesional
               </label>
               <input
                 type="text"
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                 Número de WhatsApp (visible en tu perfil público)
               </label>
               <input
@@ -440,17 +440,17 @@ export function DashboardView() {
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
                 placeholder="Ej: 3549521840 o +54 9 3549 521840"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
               />
-              <p className="text-xs text-slate-500 mt-1.5 leading-snug">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
                 Las personas verán este número en tu perfil público y podrán escribirte directo por WhatsApp.
               </p>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-sm font-bold text-slate-800">Sobre mí</label>
-                <span className="text-xs font-medium text-slate-500 tabular-nums">
+                <label className="text-sm font-bold text-slate-800 dark:text-slate-200">Sobre mí</label>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                   {bio.length} / 1500
                 </span>
               </div>
@@ -459,26 +459,26 @@ export function DashboardView() {
                 maxLength={1500}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                 Zonas de trabajo
               </label>
               <ZonesMultiSelect selected={workingZones} onChange={setWorkingZones} />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                 Oficios / Categorías
               </label>
               <CategoriesCheckboxSelector selected={categories} onChange={setCategories} />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                 Dirección / Taller (opcional)
               </label>
               <input
@@ -486,19 +486,19 @@ export function DashboardView() {
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Dejalo en blanco si solo trabajás a domicilio"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-2">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
                 Días y horarios de atención
               </label>
               <ScheduleBuilder schedules={schedules} onChange={setSchedules} />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-2">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
                 Medios de pago
               </label>
               <PaymentMethodsField
@@ -508,7 +508,7 @@ export function DashboardView() {
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                 Política de presupuesto
               </label>
               <BudgetPolicySelect value={budgetPolicy} onChange={setBudgetPolicy} />
@@ -530,14 +530,14 @@ export function DashboardView() {
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-2">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
                 Foto de perfil o logo
               </label>
               <ProfilePhotoUploader value={profileImage} onChange={setProfileImage} />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-2">
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
                 Galería de trabajos (hasta 6 imágenes)
               </label>
               <GalleryUploader images={gallery} onChange={setGallery} />
@@ -545,7 +545,7 @@ export function DashboardView() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Instagram
                 </label>
                 <input
@@ -553,11 +553,11 @@ export function DashboardView() {
                   value={instagram}
                   onChange={(e) => setInstagram(e.target.value)}
                   placeholder="@usuario"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Facebook
                 </label>
                 <input
@@ -565,16 +565,16 @@ export function DashboardView() {
                   value={facebook}
                   onChange={(e) => setFacebook(e.target.value)}
                   placeholder="Página de Facebook"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="pt-5 border-t border-slate-200 flex flex-wrap items-center justify-end gap-3">
+            <div className="pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={handleCancelEdit}
-                className="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors"
+                className="px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
               >
                 Cancelar
               </button>
@@ -588,12 +588,12 @@ export function DashboardView() {
           </form>
 
           {/* Zona de Peligro */}
-          <section className="rounded-2xl border border-red-200 bg-red-50/60 p-6 sm:p-7 space-y-4">
+          <section className="rounded-2xl border border-red-200 dark:border-red-900 bg-red-50/60 dark:bg-red-950/25 p-6 sm:p-7 space-y-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-base font-extrabold text-red-800">Zona de Peligro</h2>
-                <p className="text-sm text-red-900/80 mt-1 leading-relaxed">
+                <h2 className="text-base font-extrabold text-red-800 dark:text-red-300">Zona de Peligro</h2>
+                <p className="text-sm text-red-900/80 dark:text-red-200/80 mt-1 leading-relaxed">
                   Al eliminar tu cuenta se borrarán permanentemente tus datos, reseñas, fotos
                   y configuraciones de <strong>COCO-OFICIOS</strong>. Esta acción no se
                   puede deshacer.
@@ -620,15 +620,15 @@ export function DashboardView() {
           onClick={() => setShowPersonalModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-fade-in"
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-in"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <h3 className="text-lg font-bold text-[#2042a3]">Datos personales</h3>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-lg font-bold text-[#2042a3] dark:text-blue-400">Datos personales</h3>
               <button
                 type="button"
                 onClick={() => setShowPersonalModal(false)}
-                className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg"
+                className="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                 aria-label="Cerrar"
               >
                 <X className="w-5 h-5" />
@@ -637,7 +637,7 @@ export function DashboardView() {
             <form onSubmit={handleSavePersonal} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Nombre
                   </label>
                   <input
@@ -645,11 +645,11 @@ export function DashboardView() {
                     type="text"
                     value={pFirstName}
                     onChange={(e) => setPFirstName(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Apellido
                   </label>
                   <input
@@ -657,12 +657,12 @@ export function DashboardView() {
                     type="text"
                     value={pLastName}
                     onChange={(e) => setPLastName(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                   Email
                 </label>
                 <input
@@ -670,22 +670,22 @@ export function DashboardView() {
                   type="email"
                   value={pEmail}
                   onChange={(e) => setPEmail(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                   Teléfono personal
                 </label>
                 <input
                   type="tel"
                   value={pPhone}
                   onChange={(e) => setPPhone(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                   WhatsApp público para clientes
                 </label>
                 <input
@@ -693,14 +693,14 @@ export function DashboardView() {
                   type="tel"
                   value={pWhatsapp}
                   onChange={(e) => setPWhatsapp(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                  className="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowPersonalModal(false)}
-                  className="px-4 py-2.5 rounded-lg bg-slate-100 text-sm font-semibold text-slate-700"
+                  className="px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200"
                 >
                   Cancelar
                 </button>
@@ -723,13 +723,13 @@ export function DashboardView() {
           onClick={() => setShowDeleteConfirm(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 animate-fade-in"
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-fade-in"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-extrabold text-red-700">
+            <h3 className="text-lg font-extrabold text-red-700 dark:text-red-400">
               ¿Seguro que querés eliminar tu cuenta?
             </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               Se eliminarán definitivamente tu perfil, tus fotos, reseñas y configuraciones
               de <strong>COCO-OFICIOS</strong>. No vas a poder recuperarlos.
             </p>
@@ -737,7 +737,7 @@ export function DashboardView() {
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200"
+                className="px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-slate-700"
               >
                 Cancelar
               </button>

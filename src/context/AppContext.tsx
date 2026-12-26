@@ -12,6 +12,7 @@ import {
   ZoneSuggestion,
 } from '../types';
 import {
+  ADMIN_CREDENTIALS,
   DEFAULT_SUBSCRIPTION_CONFIG,
   INITIAL_CATEGORIES,
   INITIAL_CITIES,
@@ -31,6 +32,8 @@ const STORAGE_KEYS = {
   suggestions: 'coco_oficios_zone_suggestions_v1',
   session: 'coco_oficios_session_v1',
   adminSession: 'coco_oficios_admin_session_v1',
+  adminCredentials: 'coco_oficios_admin_creds_v1',
+  theme: 'coco_oficios_theme_v1',
 };
 
 function loadJson<T>(key: string, fallback: T): T {
@@ -103,7 +106,13 @@ interface AppContextValue {
   // Sugerencias de zona
   suggestZone: (zoneName: string, province: string, suggestedBy?: string) => void;
 
+  // Tema claro / oscuro
+  darkMode: boolean;
+  toggleDarkMode: () => void;
+
   // Acciones Admin
+  adminCredentials: { username: string; password: string };
+  updateAdminCredentials: (username: string, password: string) => void;
   loginAdmin: () => void;
   logoutAdmin: () => void;
   toggleProfessionalVisibility: (id: string) => void;
@@ -168,9 +177,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() =>
     loadJson<boolean>(STORAGE_KEYS.adminSession, false)
   );
+  const [adminCredentials, setAdminCredentials] = useState<{ username: string; password: string }>(
+    () => loadJson(STORAGE_KEYS.adminCredentials, ADMIN_CREDENTIALS)
+  );
+  const [darkMode, setDarkMode] = useState<boolean>(() =>
+    loadJson<boolean>(STORAGE_KEYS.theme, false)
+  );
 
   const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | 'suggest-zone' | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(darkMode));
+  }, [darkMode]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.adminCredentials, JSON.stringify(adminCredentials));
+  }, [adminCredentials]);
 
   // Persistir cambios en localStorage
   useEffect(() => {
@@ -463,7 +487,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [showToast]
   );
 
+  const toggleDarkMode = useCallback(() => {
+    setDarkMode((prev) => !prev);
+  }, []);
+
   // Admin methods
+  const updateAdminCredentials = useCallback(
+    (username: string, password: string) => {
+      const cleanUser = username.trim();
+      if (!cleanUser || !password) return;
+      setAdminCredentials({ username: cleanUser, password });
+      showToast('Usuario y contraseña del administrador actualizados.');
+    },
+    [showToast]
+  );
+
   const loginAdmin = useCallback(() => {
     setIsAdminAuthenticated(true);
     showToast('Acceso concedido al Panel de Administrador.');
@@ -705,6 +743,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addServiceRequest,
         takeServiceRequest,
         suggestZone,
+        darkMode,
+        toggleDarkMode,
+        adminCredentials,
+        updateAdminCredentials,
         loginAdmin,
         logoutAdmin,
         toggleProfessionalVisibility,

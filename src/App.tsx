@@ -21,7 +21,7 @@ function AppShell() {
   const { route } = useApp();
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900">
+    <div className="min-h-screen flex flex-col bg-white dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors">
       <Header />
       <main className="flex-1">
         {route.page === 'home' && <HomeView />}

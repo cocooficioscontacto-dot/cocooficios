@@ -28,7 +28,7 @@ export function BrandLogo({ className = '', size = 'md' }: BrandLogoProps) {
     <span className={`inline-flex items-center gap-2.5 shrink-0 select-none ${className}`}>
       {!imgError ? (
         <span
-          className={`relative ${dims} overflow-hidden rounded-lg bg-white flex items-center justify-center shrink-0`}
+          className={`relative ${dims} overflow-hidden rounded-lg bg-white ring-1 ring-slate-200/70 dark:ring-white/10 flex items-center justify-center shrink-0`}
         >
           <img
             src={BRAND_LOGO_URL}
@@ -46,7 +46,7 @@ export function BrandLogo({ className = '', size = 'md' }: BrandLogoProps) {
         </span>
       )}
       <span
-        className={`${textSize} font-extrabold tracking-tight text-[#2042a3] whitespace-nowrap leading-none`}
+        className={`${textSize} font-extrabold tracking-tight text-[#2042a3] dark:text-white whitespace-nowrap leading-none`}
       >
         COCO-OFICIOS
       </span>

@@ -54,22 +54,22 @@ export function ZonesMultiSelect({
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="w-full min-h-[46px] px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-left text-sm flex items-center justify-between gap-2 hover:border-[#2042a3] transition-colors"
+          className="w-full min-h-[46px] px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-left text-sm flex items-center justify-between gap-2 hover:border-[#2042a3] transition-colors"
         >
-          <span className={selected.length ? 'text-slate-900 font-medium' : 'text-slate-500'}>
+          <span className={selected.length ? 'text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400'}>
             {selected.length > 0
               ? selected.join(', ')
               : 'Seleccioná una o varias zonas donde trabajás'}
           </span>
           <ChevronDown
-            className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
+            className={`w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 transition-transform ${
               open ? 'rotate-180' : ''
             }`}
           />
         </button>
 
         {open && (
-          <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-60 overflow-y-auto py-1.5">
+          <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-20 max-h-60 overflow-y-auto py-1.5">
             {cities.map((city) => {
               const checked = selected.includes(city.name);
               return (
@@ -77,17 +77,17 @@ export function ZonesMultiSelect({
                   key={city.id}
                   type="button"
                   onClick={() => toggleZone(city.name)}
-                  className="w-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between hover:bg-[#eef2fc] transition-colors"
+                  className="w-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between hover:bg-[#eef2fc] dark:hover:bg-slate-700 transition-colors"
                 >
                   <div>
-                    <p className="font-medium text-slate-900">{city.name}</p>
-                    <p className="text-xs text-slate-500">{city.province}</p>
+                    <p className="font-medium text-slate-900 dark:text-white">{city.name}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{city.province}</p>
                   </div>
                   <span
                     className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
                       checked
                         ? 'bg-[#2042a3] border-[#2042a3] text-white'
-                        : 'border-slate-300 bg-white'
+                        : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
                     }`}
                   >
                     {checked && <Check className="w-3.5 h-3.5" />}
@@ -102,7 +102,7 @@ export function ZonesMultiSelect({
       <button
         type="button"
         onClick={() => setLegalModal('suggest-zone')}
-        className="text-xs font-semibold text-[#2042a3] hover:underline"
+        className="text-xs font-semibold text-[#2042a3] dark:text-blue-400 hover:underline"
       >
         ¿No encontrás tu zona? Sugerila haciendo click aquí
       </button>
@@ -142,11 +142,11 @@ export function CategoriesCheckboxSelector({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar oficio o servicio..."
-          className="w-full pl-10 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+          className="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl">
         {filtered.map((cat) => {
           const checked = selected.includes(cat.name);
           return (
@@ -154,8 +154,8 @@ export function CategoriesCheckboxSelector({
               key={cat.id}
               className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-sm cursor-pointer transition-colors ${
                 checked
-                  ? 'bg-[#eef2fc] border-[#2042a3] text-[#2042a3] font-semibold'
-                  : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300'
+                  ? 'bg-[#eef2fc] dark:bg-blue-950/60 border-[#2042a3] dark:border-blue-500 text-[#2042a3] dark:text-blue-300 font-semibold'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
               <input
@@ -169,16 +169,16 @@ export function CategoriesCheckboxSelector({
           );
         })}
         {filtered.length === 0 && (
-          <p className="col-span-full text-sm text-slate-500 p-3 text-center">
+          <p className="col-span-full text-sm text-slate-500 dark:text-slate-400 p-3 text-center">
             No encontramos oficios con ese nombre.
           </p>
         )}
       </div>
 
       {selected.length > 0 && (
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Seleccionados ({selected.length}):{' '}
-          <strong className="text-slate-900">{selected.join(', ')}</strong>
+          <strong className="text-slate-900 dark:text-white">{selected.join(', ')}</strong>
         </p>
       )}
     </div>
@@ -211,7 +211,7 @@ export function ProfilePhotoUploader({
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <div className="w-20 h-20 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+      <div className="w-20 h-20 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 overflow-hidden flex items-center justify-center shrink-0">
         {value ? (
           <img src={value} alt="Vista previa" className="w-full h-full object-cover" />
         ) : (
@@ -220,7 +220,7 @@ export function ProfilePhotoUploader({
       </div>
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#eef2fc] text-[#2042a3] text-sm font-semibold hover:bg-[#dfe7f9] cursor-pointer transition-colors">
+          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 text-sm font-semibold hover:bg-[#dfe7f9] dark:hover:bg-slate-700 cursor-pointer transition-colors">
             <Upload className="w-4 h-4" />
             <span>{value ? 'Cambiar foto o logo' : 'Subir foto o logo'}</span>
             <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
@@ -232,19 +232,19 @@ export function ProfilePhotoUploader({
                 onChange(undefined);
                 setJustUploaded(false);
               }}
-              className="text-xs font-semibold text-red-600 hover:underline"
+              className="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
             >
               Quitar
             </button>
           )}
           {(justUploaded || value) && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300">
               <Check className="w-3.5 h-3.5" />
               <span>OK</span>
             </span>
           )}
         </div>
-        <p className="text-xs text-slate-500">JPG, PNG o WebP. Máximo 5 MB.</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">JPG, PNG o WebP. Máximo 5 MB.</p>
       </div>
     </div>
   );
@@ -293,8 +293,8 @@ export function GalleryUploader({
         <label
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
             images.length >= 6
-              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-              : 'bg-[#eef2fc] text-[#2042a3] hover:bg-[#dfe7f9] cursor-pointer'
+              ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+              : 'bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 hover:bg-[#dfe7f9] dark:hover:bg-slate-700 cursor-pointer'
           }`}
         >
           <Upload className="w-4 h-4" />
@@ -309,13 +309,13 @@ export function GalleryUploader({
           />
         </label>
         {(justUploaded || images.length > 0) && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300">
             <Check className="w-3.5 h-3.5" />
             <span>OK ({images.length} cargadas)</span>
           </span>
         )}
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         Podés subir hasta 6 imágenes de tus trabajos realizados (máximo 5 MB c/u).
       </p>
 
@@ -324,7 +324,7 @@ export function GalleryUploader({
           {images.map((src, idx) => (
             <div
               key={`${idx}-${src.slice(-12)}`}
-              className="relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group"
+              className="relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 group"
             >
               <img src={src} alt={`Galería ${idx + 1}`} className="w-full h-full object-cover" />
               <button
@@ -386,17 +386,17 @@ export function ScheduleBuilder({
       {schedules.map((sch, idx) => (
         <div
           key={sch.id}
-          className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+          className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
               Horario {idx + 1}
             </span>
             {schedules.length > 1 && (
               <button
                 type="button"
                 onClick={() => removeBlock(sch.id)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Quitar</span>
@@ -416,7 +416,7 @@ export function ScheduleBuilder({
                   className={`w-9 h-9 rounded-lg text-xs font-bold transition-colors border ${
                     active
                       ? 'bg-[#2042a3] border-[#2042a3] text-white'
-                      : 'bg-white border-slate-300 text-slate-700 hover:border-[#2042a3]'
+                      : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-[#2042a3]'
                   }`}
                 >
                   {d.key === 'X' ? 'M' : d.key}
@@ -427,25 +427,25 @@ export function ScheduleBuilder({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Desde
               </label>
               <input
                 type="time"
                 value={sch.from}
                 onChange={(e) => updateTime(sch.id, 'from', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Hasta
               </label>
               <input
                 type="time"
                 value={sch.to}
                 onChange={(e) => updateTime(sch.id, 'to', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
               />
             </div>
           </div>
@@ -455,7 +455,7 @@ export function ScheduleBuilder({
       <button
         type="button"
         onClick={addBlock}
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2042a3] hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2042a3] dark:text-blue-400 hover:underline"
       >
         <Plus className="w-4 h-4" />
         <span>Agregar otro horario</span>
@@ -489,8 +489,8 @@ export function PaymentMethodsField({
             key={method}
             className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border text-sm cursor-pointer transition-colors ${
               checked
-                ? 'bg-[#eef2fc] border-[#2042a3] text-[#2042a3] font-semibold'
-                : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300'
+                ? 'bg-[#eef2fc] dark:bg-blue-950/60 border-[#2042a3] dark:border-blue-500 text-[#2042a3] dark:text-blue-300 font-semibold'
+                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
             }`}
           >
             <input
@@ -519,7 +519,7 @@ export function BudgetPolicySelect({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as BudgetPolicy)}
-      className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
     >
       {BUDGET_POLICIES_LIST.map((pol) => (
         <option key={pol} value={pol}>
@@ -543,10 +543,10 @@ export function ToggleSwitch({
   description: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+    <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
       <div>
-        <p className="text-sm font-bold text-slate-900">{label}</p>
-        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{description}</p>
+        <p className="text-sm font-bold text-slate-900 dark:text-white">{label}</p>
+        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">{description}</p>
       </div>
       <button
         type="button"
@@ -554,7 +554,7 @@ export function ToggleSwitch({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-          checked ? 'bg-[#2042a3]' : 'bg-slate-300'
+          checked ? 'bg-[#2042a3]' : 'bg-slate-300 dark:bg-slate-600'
         }`}
       >
         <span

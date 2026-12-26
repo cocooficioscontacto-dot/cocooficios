@@ -33,11 +33,11 @@ export function LegalModals() {
       onClick={close}
     >
       <div
-        className="w-full max-w-xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-fade-in"
+        className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <h2 className="text-lg font-bold text-[#2042a3]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+          <h2 className="text-lg font-bold text-[#2042a3] dark:text-blue-400">
             {legalModal === 'terms' && 'Términos y condiciones'}
             {legalModal === 'privacy' && 'Políticas de privacidad'}
             {legalModal === 'suggest-zone' && 'Sugerir una nueva zona'}
@@ -45,14 +45,14 @@ export function LegalModals() {
           <button
             type="button"
             onClick={close}
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+            className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
             aria-label="Cerrar ventana"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="px-6 py-5 max-h-[70vh] overflow-y-auto text-sm text-slate-700 leading-relaxed space-y-4">
+        <div className="px-6 py-5 max-h-[70vh] overflow-y-auto text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-4">
           {legalModal === 'terms' && (
             <>
               <p>
@@ -110,12 +110,12 @@ export function LegalModals() {
 
           {legalModal === 'suggest-zone' && (
             <form onSubmit={handleSuggestSubmit} className="space-y-4">
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-400">
                 ¿Tu localidad o barrio todavía no figura en la lista? Decinos cuál es y la
                 evaluamos para sumarla lo antes posible.
               </p>
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
                   Localidad o ciudad *
                 </label>
                 <input
@@ -124,11 +124,11 @@ export function LegalModals() {
                   value={zoneName}
                   onChange={(e) => setZoneName(e.target.value)}
                   placeholder="Ej: Serrezuela, Villa Carlos Paz..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
                   Provincia
                 </label>
                 <input
@@ -136,14 +136,14 @@ export function LegalModals() {
                   value={province}
                   onChange={(e) => setProvince(e.target.value)}
                   placeholder="Córdoba"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={close}
-                  className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                  className="px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                 >
                   Cancelar
                 </button>
@@ -159,7 +159,7 @@ export function LegalModals() {
         </div>
 
         {legalModal !== 'suggest-zone' && (
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+          <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-200 dark:border-slate-800 flex justify-end">
             <button
               type="button"
               onClick={close}

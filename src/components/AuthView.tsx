@@ -69,18 +69,18 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
       <button
         type="button"
         onClick={() => navigate({ page: 'home' })}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#2042a3] mb-6"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#2042a3] dark:hover:text-blue-400 mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Volver al inicio</span>
       </button>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
         <div className="text-center mb-6">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
             {mode === 'register' ? 'Unite como profesional' : 'Iniciar sesión'}
           </h1>
-          <p className="text-sm text-slate-600 mt-2">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
             {mode === 'register'
               ? 'Publicá tus servicios con el primer mes gratis y recibí clientes directo en tu WhatsApp.'
               : 'Ingresá a tu panel para gestionar tu perfil, pedidos y suscripción.'}
@@ -91,7 +91,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
         <button
           type="button"
           onClick={loginWithGoogleSimulated}
-          className="w-full h-12 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 flex items-center justify-center gap-3 transition-colors mb-5"
+          className="w-full h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-center gap-3 transition-colors mb-5"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -115,14 +115,14 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
         </button>
 
         <div className="relative flex items-center gap-3 my-5">
-          <div className="flex-1 h-px bg-slate-200" />
+          <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
           <span className="text-xs font-medium text-slate-400">o con tu correo</span>
-          <div className="flex-1 h-px bg-slate-200" />
+          <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800 flex items-start gap-2.5">
-            <AlertCircle className="w-4.5 h-4.5 shrink-0 mt-0.5 text-red-600" />
+          <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-sm text-red-800 dark:text-red-300 flex items-start gap-2.5">
+            <AlertCircle className="w-4.5 h-4.5 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
             <span>{error}</span>
           </div>
         )}
@@ -131,7 +131,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
           <form onSubmit={handleRegisterSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Nombre *
                 </label>
                 <input
@@ -140,11 +140,11 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Ej: Lucas"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Apellido *
                 </label>
                 <input
@@ -153,13 +153,13 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Ej: Díaz"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Email *
               </label>
               <input
@@ -168,12 +168,12 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tucorreo@ejemplo.com"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Teléfono *
               </label>
               <input
@@ -182,9 +182,9 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Ej: 3549123456"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
-              <p className="text-xs text-slate-500 mt-1.5 leading-snug">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
                 Es el número al que te van a escribir los clientes. No se publica hasta que
                 completes tu perfil.
               </p>
@@ -192,7 +192,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Contraseña *
                 </label>
                 <input
@@ -201,11 +201,11 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Repetir contraseña *
                 </label>
                 <input
@@ -214,7 +214,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                   value={repeatPassword}
                   onChange={(e) => setRepeatPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
             </div>
@@ -226,12 +226,12 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                 onChange={(e) => setAcceptTerms(e.target.checked)}
                 className="mt-0.5 w-4 h-4 accent-[#2042a3] rounded"
               />
-              <span className="text-xs text-slate-600 leading-relaxed">
+              <span className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Acepto los{' '}
                 <button
                   type="button"
                   onClick={() => setLegalModal('terms')}
-                  className="font-semibold text-[#2042a3] underline"
+                  className="font-semibold text-[#2042a3] dark:text-blue-400 underline"
                 >
                   términos y condiciones
                 </button>{' '}
@@ -246,7 +246,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
               Crear cuenta y completar perfil
             </button>
 
-            <p className="text-center text-sm text-slate-600 pt-2">
+            <p className="text-center text-sm text-slate-600 dark:text-slate-400 pt-2">
               ¿Ya tenés cuenta?{' '}
               <button
                 type="button"
@@ -254,7 +254,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                   setMode('login');
                   setError('');
                 }}
-                className="font-bold text-[#2042a3] hover:underline"
+                className="font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
               >
                 Comenzar
               </button>
@@ -263,7 +263,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
         ) : (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Email
               </label>
               <input
@@ -272,12 +272,12 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 placeholder="tucorreo@ejemplo.com"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Contraseña
               </label>
               <input
@@ -286,7 +286,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
             </div>
 
@@ -297,8 +297,8 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
               Ingresar a mi cuenta
             </button>
 
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 space-y-1.5">
-              <p className="font-semibold text-slate-800">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+              <p className="font-semibold text-slate-800 dark:text-slate-100">
                 Cuenta profesional de prueba (Juan Funes):
               </p>
               <p>
@@ -311,13 +311,13 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                   setLoginEmail('juan.funes@correo.com');
                   setLoginPassword('demo');
                 }}
-                className="text-[#2042a3] font-bold hover:underline"
+                className="text-[#2042a3] dark:text-blue-400 font-bold hover:underline"
               >
                 Completar datos de prueba
               </button>
             </div>
 
-            <p className="text-center text-sm text-slate-600 pt-2">
+            <p className="text-center text-sm text-slate-600 dark:text-slate-400 pt-2">
               ¿Todavía no tenés cuenta?{' '}
               <button
                 type="button"
@@ -325,7 +325,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
                   setMode('register');
                   setError('');
                 }}
-                className="font-bold text-[#2042a3] hover:underline"
+                className="font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
               >
                 Registrate gratis
               </button>

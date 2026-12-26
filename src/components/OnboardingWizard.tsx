@@ -60,7 +60,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   if (!currentProfessional) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center">
-        <p className="text-slate-600 mb-4">Iniciá sesión para configurar tu perfil.</p>
+        <p className="text-slate-600 dark:text-slate-400 mb-4">Iniciá sesión para configurar tu perfil.</p>
         <button
           type="button"
           onClick={() => navigate({ page: 'auth', mode: 'register' })}
@@ -131,15 +131,15 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-fade-in">
       {/* Cabecera fija en los 3 pasos */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 mb-8">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#2042a3] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
               ¡Hola, {currentProfessional.firstName}! Terminemos de configurar tu perfil
               para que consigas clientes.
             </h1>
           </div>
-          <span className="shrink-0 text-sm font-extrabold text-[#2042a3] tabular-nums whitespace-nowrap">
+          <span className="shrink-0 text-sm font-extrabold text-[#2042a3] dark:text-blue-400 tabular-nums whitespace-nowrap">
             Paso {step} de 3
           </span>
         </div>
@@ -150,7 +150,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
             <div
               key={n}
               className={`h-2 rounded-full transition-colors ${
-                n <= step ? 'bg-[#2042a3]' : 'bg-slate-200'
+                n <= step ? 'bg-[#2042a3]' : 'bg-slate-200 dark:bg-slate-700'
               }`}
             />
           ))}
@@ -159,20 +159,20 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Formulario del paso actual */}
-        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+        <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
           {step === 1 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                   Contacto, zonas y oficios
                 </h2>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                   Con estos datos vas a empezar a aparecer en las búsquedas de tu zona.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   WhatsApp de contacto *
                 </label>
                 <input
@@ -180,22 +180,22 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="Ej: 3549123456"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   Sin 0 ni 15. A este número te van a escribir los clientes interesados.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Zonas de trabajo *
                 </label>
                 <ZonesMultiSelect selected={workingZones} onChange={setWorkingZones} />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Oficios o servicios que ofrecés *
                 </label>
                 <CategoriesCheckboxSelector
@@ -204,7 +204,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                 />
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex justify-end">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                 <button
                   type="button"
                   onClick={handleNextStep1}
@@ -220,16 +220,16 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                   Presentación y fotos de trabajos
                 </h2>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                   Mostrar quién sos y fotos reales genera mucha más confianza en los clientes.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Nombre del negocio o título profesional
                 </label>
                 <input
@@ -237,16 +237,16 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
                   placeholder="Ej: Juan Funes — Albañilería y Obras"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-sm font-bold text-slate-800">
+                  <label className="text-sm font-bold text-slate-800 dark:text-slate-200">
                     Descripción / Biografía
                   </label>
-                  <span className="text-xs font-medium text-slate-500 tabular-nums">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                     {bio.length} / 1500
                   </span>
                 </div>
@@ -256,29 +256,29 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="Contá tu experiencia, qué trabajos realizás, si trabajás con materiales incluidos o solo mano de obra..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-2">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
                   Foto de perfil o logo
                 </label>
                 <ProfilePhotoUploader value={profileImage} onChange={setProfileImage} />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-2">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
                   Galería principal de trabajos
                 </label>
                 <GalleryUploader images={gallery} onChange={setGallery} />
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200 transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Volver</span>
@@ -298,16 +298,16 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                   Horarios, pagos y detalles finales
                 </h2>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                   Podés completar estos datos ahora o ajustarlos más adelante desde tu panel.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Dirección / Taller (opcional)
                 </label>
                 <input
@@ -315,22 +315,22 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Ej: San Martín 450, Cruz del Eje"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   Dejalo en blanco si únicamente hacés trabajos a domicilio.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-2">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
                   Días y horarios de atención
                 </label>
                 <ScheduleBuilder schedules={schedules} onChange={setSchedules} />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-2">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
                   Medios de pago aceptados
                 </label>
                 <PaymentMethodsField
@@ -340,7 +340,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Política de presupuesto
                 </label>
                 <BudgetPolicySelect value={budgetPolicy} onChange={setBudgetPolicy} />
@@ -363,7 +363,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                  <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                     Instagram (opcional)
                   </label>
                   <input
@@ -371,11 +371,11 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                     value={instagram}
                     onChange={(e) => setInstagram(e.target.value)}
                     placeholder="@usuario"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                  <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                     Facebook (opcional)
                   </label>
                   <input
@@ -383,16 +383,16 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                     value={facebook}
                     onChange={(e) => setFacebook(e.target.value)}
                     placeholder="Nombre de tu página"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200 transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Volver</span>
@@ -401,7 +401,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                   <button
                     type="button"
                     onClick={() => handleFinish(true)}
-                    className="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors"
+                    className="px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                   >
                     Omitir y finalizar
                   </button>
@@ -421,14 +421,14 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
 
         {/* Bloque de ayuda fijo lateral en los 3 pasos */}
         <aside className="lg:col-span-4 space-y-4">
-          <div className="bg-[#eef2fc] border border-[#2042a3]/20 rounded-2xl p-6 space-y-3">
+          <div className="bg-[#eef2fc] dark:bg-slate-800/80 border border-[#2042a3]/20 dark:border-blue-500/30 rounded-2xl p-6 space-y-3">
             <div className="w-10 h-10 rounded-xl bg-[#2042a3] text-white flex items-center justify-center">
               <MessageCircle className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-[#2042a3]">
+            <h3 className="text-base font-bold text-[#2042a3] dark:text-blue-300">
               ¿Necesitás ayuda con tu perfil?
             </h3>
-            <p className="text-sm text-slate-700 leading-relaxed">
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               Sabemos que completar todo puede llevar un ratito. Si te trabás, escribinos y
               lo armamos juntos.
             </p>
@@ -439,7 +439,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2042a3] hover:underline pt-1"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2042a3] dark:text-blue-400 hover:underline pt-1"
             >
               <span>Hablar por WhatsApp →</span>
             </a>

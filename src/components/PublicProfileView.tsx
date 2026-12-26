@@ -37,10 +37,10 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
   if (!pro) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold text-slate-900 mb-3">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
           No encontramos este perfil
         </h1>
-        <p className="text-slate-600 mb-6">
+        <p className="text-slate-600 dark:text-slate-400 mb-6">
           Es posible que el profesional haya dado de baja su cuenta.
         </p>
         <button
@@ -81,82 +81,82 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
           onClick={() =>
             isOwner ? navigate({ page: 'dashboard' }) : navigate({ page: 'home' })
           }
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#2042a3] transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#2042a3] dark:hover:text-blue-400 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{isOwner ? 'Volver a mi panel' : 'Volver a la búsqueda'}</span>
         </button>
         {!pro.visible && (
-          <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
+          <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg">
             Vista previa privada: este perfil está actualmente oculto en búsquedas públicas.
           </p>
         )}
       </div>
 
       {/* Cabecera del perfil */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 mb-8">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 mb-8">
         <div className="flex flex-col md:flex-row gap-6 md:items-center">
           {pro.profileImage ? (
             <img
               src={pro.profileImage}
               alt={pro.businessName}
               referrerPolicy="no-referrer"
-              className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border border-slate-200 shrink-0"
+              className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
             />
           ) : (
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#eef2fc] text-[#2042a3] font-extrabold text-3xl flex items-center justify-center shrink-0">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 font-extrabold text-3xl flex items-center justify-center shrink-0">
               {getInitials(pro.firstName, pro.lastName)}
             </div>
           )}
 
           <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#2042a3] mb-1.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#2042a3] dark:text-blue-400 mb-1.5">
               <span>{pro.categories.join(' · ') || 'Oficios generales'}</span>
               {pro.tags.map((tag) => (
-                <span key={tag} className="inline-flex items-center gap-1.5 text-slate-700">
-                  <span aria-hidden="true" className="text-slate-300">
+                <span key={tag} className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                     ·
                   </span>
                   {tag === 'Verificado' && (
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#2042a3]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#2042a3] dark:text-blue-400" />
                   )}
-                  <span className="text-[#2042a3]">{tag}</span>
+                  <span className="text-[#2042a3] dark:text-blue-400">{tag}</span>
                 </span>
               ))}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {pro.businessName || `${pro.firstName} ${pro.lastName}`}
             </h1>
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
               {pro.firstName} {pro.lastName}
               {pro.baseCity && ` · Base en ${pro.baseCity}`}
             </p>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-700">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-700 dark:text-slate-300">
               <div className="inline-flex items-center gap-1.5 tabular-nums">
                 <Star
                   className={`w-4 h-4 ${
-                    pro.reviews.length ? 'text-amber-500 fill-amber-500' : 'text-slate-300'
+                    pro.reviews.length ? 'text-amber-500 fill-amber-500' : 'text-slate-300 dark:text-slate-600'
                   }`}
                 />
                 {pro.reviews.length ? (
                   <>
-                    <strong className="text-slate-900">{avg.toFixed(1)}</strong>
-                    <span className="text-slate-500">
+                    <strong className="text-slate-900 dark:text-white">{avg.toFixed(1)}</strong>
+                    <span className="text-slate-500 dark:text-slate-400">
                       ({pro.reviews.length}{' '}
                       {pro.reviews.length === 1 ? 'calificación' : 'calificaciones'})
                     </span>
                   </>
                 ) : (
-                  <span className="text-slate-500">Sin calificaciones todavía</span>
+                  <span className="text-slate-500 dark:text-slate-400">Sin calificaciones todavía</span>
                 )}
               </div>
-              <span aria-hidden="true" className="text-slate-300">
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                 ·
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#2042a3]" />
+                <MapPin className="w-4 h-4 text-[#2042a3] dark:text-blue-400" />
                 <span>
                   Zonas: <strong>{pro.workingZones.join(', ') || 'A consultar'}</strong>
                 </span>
@@ -180,11 +180,11 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
               <span>Escribir por WhatsApp</span>
             </a>
             {displayWhatsapp && (
-              <p className="text-sm font-bold text-slate-900 tabular-nums text-center md:text-right">
+              <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums text-center md:text-right">
                 WhatsApp: {displayWhatsapp}
               </p>
             )}
-            <p className="text-xs text-slate-500 text-center md:text-right">
+            <p className="text-xs text-slate-500 dark:text-slate-400 text-center md:text-right">
               Contacto directo · Sin comisiones
             </p>
           </div>
@@ -196,9 +196,9 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
         {/* Columna izquierda */}
         <div className="lg:col-span-8 space-y-8">
           {/* Sobre mí */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-lg font-bold text-[#2042a3] mb-3">Sobre mí / El servicio</h2>
-            <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
+            <h2 className="text-lg font-bold text-[#2042a3] dark:text-blue-400 mb-3">Sobre mí / El servicio</h2>
+            <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
               {pro.bio ||
                 'Este profesional todavía no agregó una descripción detallada. Escribile directamente por WhatsApp para consultar por trabajos y presupuestos.'}
             </p>
@@ -206,8 +206,8 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
 
           {/* Galería */}
           {pro.gallery.length > 0 && (
-            <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-              <h2 className="text-lg font-bold text-[#2042a3] mb-4">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
+              <h2 className="text-lg font-bold text-[#2042a3] dark:text-blue-400 mb-4">
                 Galería de trabajos ({pro.gallery.length})
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
@@ -216,7 +216,7 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                     key={`${pro.id}-g-${idx}`}
                     type="button"
                     onClick={() => setLightboxImg(img)}
-                    className="aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:border-[#2042a3] transition-colors"
+                    className="aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:border-[#2042a3] transition-colors"
                   >
                     <img
                       src={img}
@@ -231,22 +231,22 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
           )}
 
           {/* Calificaciones y comentarios */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-            <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <h2 className="text-lg font-bold text-[#2042a3]">
+                <h2 className="text-lg font-bold text-[#2042a3] dark:text-blue-400">
                   Calificaciones y comentarios
                 </h2>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                   ¿Trabajaste con {pro.firstName}? Contale a otros vecinos cómo te fue.
                 </p>
               </div>
               {pro.reviews.length > 0 && (
                 <div className="flex items-center gap-2 tabular-nums">
-                  <span className="text-3xl font-extrabold text-slate-900">
+                  <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
                     {avg.toFixed(1)}
                   </span>
-                  <div className="text-xs text-slate-500 leading-tight">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 leading-tight">
                     <div className="flex">
                       {[1, 2, 3, 4, 5].map((s) => (
                         <Star
@@ -254,7 +254,7 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                           className={`w-3.5 h-3.5 ${
                             s <= Math.round(avg)
                               ? 'text-amber-500 fill-amber-500'
-                              : 'text-slate-200 fill-slate-200'
+                              : 'text-slate-200 dark:text-slate-700 fill-slate-200 dark:fill-slate-700'
                           }`}
                         />
                       ))}
@@ -268,9 +268,9 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
             {/* Formulario para calificar */}
             <form
               onSubmit={handleReviewSubmit}
-              className="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-8 space-y-4"
+              className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-8 space-y-4"
             >
-              <h3 className="text-sm font-bold text-slate-900">Dejar una calificación</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Dejar una calificación</h3>
               <div className="flex items-center gap-1.5">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -284,12 +284,12 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                       className={`w-6 h-6 ${
                         star <= rating
                           ? 'text-amber-500 fill-amber-500'
-                          : 'text-slate-300'
+                          : 'text-slate-300 dark:text-slate-600'
                       }`}
                     />
                   </button>
                 ))}
-                <span className="ml-2 text-xs font-semibold text-slate-600">
+                <span className="ml-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
                   {rating} de 5
                 </span>
               </div>
@@ -301,12 +301,12 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                   value={authorName}
                   onChange={(e) => setAuthorName(e.target.value)}
                   placeholder="Tu nombre *"
-                  className="px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
                 <select
                   value={zone}
                   onChange={(e) => setZone(e.target.value)}
-                  className="px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 >
                   <option value="">Ciudad (opcional)</option>
                   {cities.map((c) => (
@@ -322,7 +322,7 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Contanos brevemente cómo fue la puntualidad, prolijidad y trato..."
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
               <button
                 type="submit"
@@ -334,17 +334,17 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
 
             {/* Lista de reseñas */}
             {pro.reviews.length === 0 ? (
-              <p className="text-sm text-slate-500 text-center py-6">
+              <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-6">
                 Todavía no hay comentarios. ¡Sé la primera persona en calificar!
               </p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {pro.reviews.map((rev) => (
                   <div key={rev.id} className="py-5 first:pt-0 last:pb-0">
                     <div className="flex items-start justify-between gap-4 mb-2">
                       <div>
-                        <p className="text-sm font-bold text-slate-900">{rev.authorName}</p>
-                        <p className="text-xs text-slate-500 tabular-nums">
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">{rev.authorName}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                           {formatDateES(rev.date)}
                           {rev.zone ? ` · ${rev.zone}` : ''}
                         </p>
@@ -356,13 +356,13 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                             className={`w-3.5 h-3.5 ${
                               s <= rev.rating
                                 ? 'text-amber-500 fill-amber-500'
-                                : 'text-slate-200 fill-slate-200'
+                                : 'text-slate-200 dark:text-slate-700 fill-slate-200 dark:fill-slate-700'
                             }`}
                           />
                         ))}
                       </div>
                     </div>
-                    <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>
+                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{rev.comment}</p>
                   </div>
                 ))}
               </div>
@@ -372,14 +372,14 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
 
         {/* Columna derecha: Información útil */}
         <aside className="lg:col-span-4 space-y-6">
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-5">
-            <h2 className="text-base font-bold text-[#2042a3]">Datos y condiciones</h2>
+          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+            <h2 className="text-base font-bold text-[#2042a3] dark:text-blue-400">Datos y condiciones</h2>
 
             {displayWhatsapp && (
               <div className="flex items-start gap-3">
-                <MessageCircle className="w-4.5 h-4.5 text-[#2042a3] shrink-0 mt-0.5" />
-                <div className="text-sm text-slate-700">
-                  <p className="font-semibold text-slate-900">WhatsApp de contacto</p>
+                <MessageCircle className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+                <div className="text-sm text-slate-700 dark:text-slate-300">
+                  <p className="font-semibold text-slate-900 dark:text-white">WhatsApp de contacto</p>
                   <a
                     href={buildWhatsappUrl(
                       rawWhatsapp,
@@ -389,7 +389,7 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-bold text-[#2042a3] hover:underline tabular-nums"
+                    className="text-sm font-bold text-[#2042a3] dark:text-blue-400 hover:underline tabular-nums"
                   >
                     {displayWhatsapp}
                   </a>
@@ -399,9 +399,9 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
 
             {pro.schedules.length > 0 && (
               <div className="flex items-start gap-3">
-                <Clock className="w-4.5 h-4.5 text-[#2042a3] shrink-0 mt-0.5" />
-                <div className="text-sm text-slate-700 space-y-1">
-                  <p className="font-semibold text-slate-900">Horarios de atención</p>
+                <Clock className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+                <div className="text-sm text-slate-700 dark:text-slate-300 space-y-1">
+                  <p className="font-semibold text-slate-900 dark:text-white">Horarios de atención</p>
                   {pro.schedules.map((sch) => (
                     <p key={sch.id} className="tabular-nums text-xs sm:text-sm">
                       {formatDaysShort(sch.days)}: {sch.from} a {sch.to} hs
@@ -412,9 +412,9 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
             )}
 
             <div className="flex items-start gap-3">
-              <Building2 className="w-4.5 h-4.5 text-[#2042a3] shrink-0 mt-0.5" />
-              <div className="text-sm text-slate-700">
-                <p className="font-semibold text-slate-900">Modalidad / Taller</p>
+              <Building2 className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+              <div className="text-sm text-slate-700 dark:text-slate-300">
+                <p className="font-semibold text-slate-900 dark:text-white">Modalidad / Taller</p>
                 <p className="text-xs sm:text-sm">
                   {pro.address ? pro.address : 'Servicio únicamente a domicilio'}
                 </p>
@@ -422,9 +422,9 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
             </div>
 
             <div className="flex items-start gap-3">
-              <CreditCard className="w-4.5 h-4.5 text-[#2042a3] shrink-0 mt-0.5" />
-              <div className="text-sm text-slate-700">
-                <p className="font-semibold text-slate-900">Medios de pago</p>
+              <CreditCard className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+              <div className="text-sm text-slate-700 dark:text-slate-300">
+                <p className="font-semibold text-slate-900 dark:text-white">Medios de pago</p>
                 <ul className="mt-1 space-y-0.5 text-xs sm:text-sm">
                   {pro.paymentMethods.length > 0 ? (
                     pro.paymentMethods.map((m) => <li key={m}>{m}</li>)
@@ -436,11 +436,11 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
             </div>
 
             <div className="flex items-start gap-3">
-              <FileText className="w-4.5 h-4.5 text-[#2042a3] shrink-0 mt-0.5" />
-              <div className="text-sm text-slate-700">
-                <p className="font-semibold text-slate-900">Presupuesto y factura</p>
+              <FileText className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+              <div className="text-sm text-slate-700 dark:text-slate-300">
+                <p className="font-semibold text-slate-900 dark:text-white">Presupuesto y factura</p>
                 <p className="text-xs sm:text-sm">{pro.budgetPolicy}</p>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                   {pro.issuesInvoice
                     ? 'Emite factura (comprobante oficial).'
                     : 'No emite factura oficial.'}
@@ -449,11 +449,11 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
             </div>
 
             {pro.service24h && (
-              <div className="flex items-start gap-3 pt-3 border-t border-slate-200">
-                <Zap className="w-4.5 h-4.5 text-[#2042a3] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+                <Zap className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
                 <div className="text-sm">
-                  <p className="font-bold text-[#2042a3]">Servicio de 24hs</p>
-                  <p className="text-xs text-slate-600">
+                  <p className="font-bold text-[#2042a3] dark:text-blue-400">Servicio de 24hs</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Atiende urgencias fuera del horario comercial.
                   </p>
                 </div>
@@ -461,14 +461,14 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
             )}
 
             {(pro.instagram || pro.facebook) && (
-              <div className="pt-4 border-t border-slate-200 space-y-2.5">
-                <p className="text-sm font-semibold text-slate-900">Redes sociales</p>
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">Redes sociales</p>
                 {pro.instagram && (
                   <a
                     href={`https://instagram.com/${pro.instagram.replace('@', '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm text-[#2042a3] hover:underline"
+                    className="flex items-center gap-2 text-sm text-[#2042a3] dark:text-blue-400 hover:underline"
                   >
                     <Instagram className="w-4 h-4" />
                     <span>{pro.instagram}</span>
@@ -479,7 +479,7 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                     href={`https://facebook.com/search/top?q=${encodeURIComponent(pro.facebook)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm text-[#2042a3] hover:underline"
+                    className="flex items-center gap-2 text-sm text-[#2042a3] dark:text-blue-400 hover:underline"
                   >
                     <Facebook className="w-4 h-4" />
                     <span>{pro.facebook}</span>

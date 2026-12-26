@@ -69,7 +69,7 @@ function SearchCombobox({
     <div className="relative flex-1 min-w-0" ref={wrapperRef}>
       <label className="sr-only">{label}</label>
       <div className="relative flex items-center">
-        <span className="absolute left-3.5 text-[#2042a3] pointer-events-none">
+        <span className="absolute left-3.5 text-[#2042a3] dark:text-blue-400 pointer-events-none">
           {icon === 'search' ? (
             <Search className="w-4.5 h-4.5" />
           ) : (
@@ -86,7 +86,7 @@ function SearchCombobox({
             setOpen(true);
           }}
           placeholder={placeholder}
-          className="w-full h-12 pl-10 pr-14 rounded-lg bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:bg-white focus:border-[#2042a3] focus:outline-none transition-colors"
+          className="w-full h-12 pl-10 pr-14 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-[#2042a3] dark:focus:border-blue-500 focus:outline-none transition-colors"
         />
         <div className="absolute right-2 flex items-center gap-0.5">
           {inputValue && (
@@ -96,7 +96,7 @@ function SearchCombobox({
                 setInputValue('');
                 onChange('');
               }}
-              className="p-1 text-slate-400 hover:text-slate-700 rounded"
+              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded"
               aria-label={`Limpiar ${label}`}
             >
               <X className="w-3.5 h-3.5" />
@@ -105,7 +105,7 @@ function SearchCombobox({
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
-            className="p-1 text-slate-400 hover:text-[#2042a3] rounded"
+            className="p-1 text-slate-400 hover:text-[#2042a3] dark:hover:text-blue-400 rounded"
             aria-label={`Desplegar ${label}`}
           >
             <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -114,7 +114,7 @@ function SearchCombobox({
       </div>
 
       {open && (
-        <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-30 max-h-60 overflow-y-auto py-1.5">
+        <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 max-h-60 overflow-y-auto py-1.5">
           <button
             type="button"
             onClick={() => {
@@ -122,12 +122,12 @@ function SearchCombobox({
               onChange('');
               setOpen(false);
             }}
-            className="w-full px-3.5 py-2 text-left text-sm text-slate-600 hover:bg-[#eef2fc] hover:text-[#2042a3] font-medium transition-colors"
+            className="w-full px-3.5 py-2 text-left text-sm text-slate-600 dark:text-slate-300 hover:bg-[#eef2fc] dark:hover:bg-slate-700 hover:text-[#2042a3] dark:hover:text-blue-300 font-medium transition-colors"
           >
             {icon === 'search' ? 'Todas las categorías' : 'Todas las ciudades'}
           </button>
           {filteredOptions.length === 0 ? (
-            <div className="px-3.5 py-2.5 text-sm text-slate-500">
+            <div className="px-3.5 py-2.5 text-sm text-slate-500 dark:text-slate-400">
               No encontramos coincidencias.
             </div>
           ) : (
@@ -142,13 +142,13 @@ function SearchCombobox({
                 }}
                 className={`w-full px-3.5 py-2 text-left text-sm flex items-center justify-between transition-colors ${
                   value.toLowerCase() === opt.toLowerCase()
-                    ? 'bg-[#eef2fc] text-[#2042a3] font-semibold'
-                    : 'text-slate-800 hover:bg-slate-50'
+                    ? 'bg-[#eef2fc] dark:bg-blue-950/60 text-[#2042a3] dark:text-blue-300 font-semibold'
+                    : 'text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
                 }`}
               >
                 <span>{opt}</span>
                 {value.toLowerCase() === opt.toLowerCase() && (
-                  <Check className="w-4 h-4 text-[#2042a3]" />
+                  <Check className="w-4 h-4 text-[#2042a3] dark:text-blue-400" />
                 )}
               </button>
             ))
@@ -272,24 +272,24 @@ export function HomeView() {
   return (
     <div className="animate-fade-in">
       {/* 1. HERO + BUSCADOR DUAL */}
-      <section className="bg-white border-b border-slate-100">
+      <section className="bg-white dark:bg-[#0b1120] border-b border-slate-100 dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-14 lg:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             {/* Columna izquierda: Título y Buscador */}
             <div className="lg:col-span-7 flex flex-col justify-center">
-              <p className="text-sm font-bold text-[#2042a3] mb-3 tracking-wide">
+              <p className="text-sm font-bold text-[#2042a3] dark:text-blue-400 mb-3 tracking-wide">
                 Somos el punto de encuentro de oficios y servicios de toda la región
               </p>
               <h1
-                className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-[#2042a3] leading-[1.08] tracking-tight mb-5"
+                className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-[#2042a3] dark:text-blue-400 leading-[1.08] tracking-tight mb-5"
                 style={{ textWrap: 'balance' }}
               >
                 TODOS LOS SERVICIOS, CERCA TUYO
-                <span className="block text-slate-900 mt-1">
+                <span className="block text-slate-900 dark:text-white mt-1">
                   CUANDO TE HAGAN FALTA
                 </span>
               </h1>
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mb-8">
+              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl mb-8">
                 Encontrá profesionales independientes de tu ciudad, revisá reseñas reales y
                 contactalos directo por WhatsApp. Sin intermediarios ni comisiones para vos.
               </p>
@@ -297,7 +297,7 @@ export function HomeView() {
               {/* Buscador Dual */}
               <form
                 onSubmit={handleSearchSubmit}
-                className="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(32,66,163,0.08)] flex flex-col sm:flex-row gap-2.5"
+                className="bg-white dark:bg-slate-900 p-2.5 sm:p-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-[0_8px_30px_rgba(32,66,163,0.08)] dark:shadow-none flex flex-col sm:flex-row gap-2.5"
               >
                 <SearchCombobox
                   label="Categoría de oficio"
@@ -323,25 +323,25 @@ export function HomeView() {
                 </button>
               </form>
 
-              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-slate-600">
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                 <span>Búsquedas frecuentes:</span>
                 {['Albañilería', 'Electricidad', 'Plomería'].map((quick) => (
                   <button
                     key={quick}
                     type="button"
                     onClick={() => handlePickCategory(quick)}
-                    className="font-semibold text-[#2042a3] hover:underline"
+                    className="font-semibold text-[#2042a3] dark:text-blue-400 hover:underline"
                   >
                     {quick}
                   </button>
                 ))}
-                <span aria-hidden="true" className="text-slate-300">
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                   ·
                 </span>
                 <button
                   type="button"
                   onClick={openRequestModal}
-                  className="font-semibold text-slate-800 hover:text-[#2042a3] hover:underline inline-flex items-center gap-1"
+                  className="font-semibold text-slate-800 dark:text-slate-200 hover:text-[#2042a3] dark:hover:text-blue-400 hover:underline inline-flex items-center gap-1"
                 >
                   <span>¿Preferís publicar un pedido?</span>
                 </button>
@@ -350,7 +350,7 @@ export function HomeView() {
 
             {/* Columna derecha: Fotografía editorial */}
             <div className="lg:col-span-5 flex">
-              <div className="relative w-full min-h-[260px] lg:min-h-[380px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+              <div className="relative w-full min-h-[260px] lg:min-h-[380px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
                 {!heroImgError ? (
                   <img
                     src={HERO_IMAGE_URL}
@@ -360,10 +360,10 @@ export function HomeView() {
                     className="w-full h-full object-cover object-top"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#eef2fc] to-slate-100 flex flex-col items-center justify-center p-8 text-center">
-                    <ShieldCheck className="w-12 h-12 text-[#2042a3] mb-3" />
-                    <p className="text-lg font-bold text-[#2042a3]">COCO-OFICIOS</p>
-                    <p className="text-sm text-slate-600">Profesionales reales cerca tuyo</p>
+                  <div className="w-full h-full bg-gradient-to-br from-[#eef2fc] to-slate-100 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center p-8 text-center">
+                    <ShieldCheck className="w-12 h-12 text-[#2042a3] dark:text-blue-400 mb-3" />
+                    <p className="text-lg font-bold text-[#2042a3] dark:text-blue-400">COCO-OFICIOS</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">Profesionales reales cerca tuyo</p>
                   </div>
                 )}
                 <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/75 via-slate-950/30 to-transparent flex items-end p-5">
@@ -389,12 +389,12 @@ export function HomeView() {
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
               {hasSearched && (searchCategory || searchCity)
                 ? 'Resultados de tu búsqueda'
                 : 'Profesionales disponibles'}
             </h2>
-            <p className="text-sm text-slate-600 mt-1.5">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
               {searchCategory && searchCity
                 ? `Mostrando profesionales de ${searchCategory} que trabajan en ${searchCity}.`
                 : searchCategory
@@ -409,7 +409,7 @@ export function HomeView() {
               <button
                 type="button"
                 onClick={handleResetSearch}
-                className="text-sm font-semibold text-slate-600 hover:text-[#2042a3] underline underline-offset-4 whitespace-nowrap"
+                className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#2042a3] dark:hover:text-blue-400 underline underline-offset-4 whitespace-nowrap"
               >
                 Limpiar filtros
               </button>
@@ -417,7 +417,7 @@ export function HomeView() {
             <button
               type="button"
               onClick={openRequestModal}
-              className="px-4 py-2 text-sm font-semibold text-[#2042a3] bg-[#eef2fc] rounded-lg hover:bg-[#dfe7f9] transition-colors whitespace-nowrap"
+              className="px-4 py-2 text-sm font-semibold text-[#2042a3] dark:text-blue-300 bg-[#eef2fc] dark:bg-slate-800 rounded-lg hover:bg-[#dfe7f9] dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
               Publicar pedido
             </button>
@@ -425,12 +425,12 @@ export function HomeView() {
         </div>
 
         {filteredProfessionals.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-6 py-12 text-center">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-6 py-12 text-center">
             <Search className="w-10 h-10 text-slate-400 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-slate-900 mb-1.5">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
               No encontramos profesionales con ese filtro por ahora
             </h3>
-            <p className="text-sm text-slate-600 max-w-md mx-auto mb-6">
+            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto mb-6">
               Probá limpiando los filtros o publicá un pedido gratuito para que los
               profesionales disponibles en tu zona puedan contactarte.
             </p>
@@ -438,7 +438,7 @@ export function HomeView() {
               <button
                 type="button"
                 onClick={handleResetSearch}
-                className="px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors"
+                className="px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
               >
                 Ver todos
               </button>
@@ -468,38 +468,38 @@ export function HomeView() {
                           src={pro.profileImage}
                           alt={`${pro.firstName} ${pro.lastName}`}
                           referrerPolicy="no-referrer"
-                          className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200 bg-slate-100"
+                          className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded-xl bg-[#eef2fc] text-[#2042a3] font-extrabold text-lg flex items-center justify-center shrink-0">
+                        <div className="w-16 h-16 rounded-xl bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 font-extrabold text-lg flex items-center justify-center shrink-0">
                           {getInitials(pro.firstName, pro.lastName)}
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-base font-bold text-slate-900 group-hover:text-[#2042a3] transition-colors leading-snug line-clamp-2">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug line-clamp-2">
                           {pro.businessName || `${pro.firstName} ${pro.lastName}`}
                         </h3>
-                        <p className="text-xs font-medium text-slate-600 mt-1 truncate">
+                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 truncate">
                           {pro.categories.join(' · ') || 'Oficios generales'}
                         </p>
-                        <div className="flex items-center gap-1.5 mt-1.5 text-xs text-slate-600 tabular-nums">
+                        <div className="flex items-center gap-1.5 mt-1.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                           {pro.reviews.length > 0 ? (
                             <>
                               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                              <span className="font-bold text-slate-900">
+                              <span className="font-bold text-slate-900 dark:text-white">
                                 {avg.toFixed(1)}
                               </span>
                               <span>({pro.reviews.length})</span>
                             </>
                           ) : (
-                            <span className="text-slate-500">Sin reseñas aún</span>
+                            <span className="text-slate-500 dark:text-slate-400">Sin reseñas aún</span>
                           )}
                           {pro.tags.length > 0 && (
                             <>
-                              <span aria-hidden="true" className="text-slate-300">
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                                 ·
                               </span>
-                              <span className="font-semibold text-[#2042a3]">
+                              <span className="font-semibold text-[#2042a3] dark:text-blue-400">
                                 {pro.tags[0]}
                               </span>
                             </>
@@ -508,21 +508,21 @@ export function HomeView() {
                       </div>
                     </div>
 
-                    <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 mb-5">
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3 mb-5">
                       {pro.bio || 'Profesional independiente disponible para consultas y presupuestos en su zona.'}
                     </p>
 
-                    <div className="mt-auto space-y-2 pt-4 border-t border-slate-100 text-xs text-slate-600">
+                    <div className="mt-auto space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
                       <div className="flex items-start gap-2">
-                        <MapPin className="w-4 h-4 text-[#2042a3] shrink-0 mt-0.5" />
+                        <MapPin className="w-4 h-4 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
                         <span>
                           Trabaja en:{' '}
-                          <strong className="text-slate-800 font-semibold">
+                          <strong className="text-slate-800 dark:text-slate-200 font-semibold">
                             {pro.workingZones.join(', ') || pro.baseCity || 'A consultar'}
                           </strong>
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500 dark:text-slate-400">
                         <span>{pro.budgetPolicy}</span>
                         {pro.issuesInvoice && (
                           <>
@@ -533,7 +533,7 @@ export function HomeView() {
                         {pro.service24h && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-semibold text-[#2042a3]">
+                            <span className="font-semibold text-[#2042a3] dark:text-blue-400">
                               Urgencias 24hs
                             </span>
                           </>
@@ -542,7 +542,7 @@ export function HomeView() {
                     </div>
                   </div>
 
-                  <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-[#2042a3]">
+                  <div className="px-6 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-semibold text-[#2042a3] dark:text-blue-400">
                     <span>Ver perfil completo</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </div>
@@ -554,13 +554,13 @@ export function HomeView() {
       </section>
 
       {/* 2. GRILLA DE OFICIOS */}
-      <section className="bg-slate-50 border-y border-slate-200 py-16">
+      <section className="bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800 py-16 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
               Explorá por oficio o servicio
             </h2>
-            <p className="text-base text-slate-600 mt-2">
+            <p className="text-base text-slate-600 dark:text-slate-400 mt-2">
               Elegí el rubro que necesitás y encontrá al instante profesionales activos en tu
               localidad.
             </p>
@@ -575,14 +575,14 @@ export function HomeView() {
                   key={cat.id}
                   type="button"
                   onClick={() => handlePickCategory(cat.name)}
-                  className={`group text-left rounded-2xl overflow-hidden border transition-all flex flex-col bg-white ${
+                  className={`group text-left rounded-2xl overflow-hidden border transition-all flex flex-col bg-white dark:bg-slate-900 ${
                     isSelected
-                      ? 'border-[#2042a3] ring-2 ring-[#2042a3]/20'
-                      : 'border-slate-200 hover:border-[#2042a3]'
+                      ? 'border-[#2042a3] dark:border-blue-500 ring-2 ring-[#2042a3]/20 dark:ring-blue-500/30'
+                      : 'border-slate-200 dark:border-slate-800 hover:border-[#2042a3] dark:hover:border-blue-500'
                   }`}
                 >
                   {cat.imageUrl && !failedCatImages[cat.imageUrl] ? (
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                       <img
                         src={cat.imageUrl}
                         alt={cat.name}
@@ -597,15 +597,15 @@ export function HomeView() {
                       />
                     </div>
                   ) : (
-                    <div className="aspect-[4/3] w-full bg-[#eef2fc] flex items-center justify-center group-hover:bg-[#2042a3] transition-colors">
-                      <Icon className="w-10 h-10 text-[#2042a3] group-hover:text-white transition-colors" />
+                    <div className="aspect-[4/3] w-full bg-[#eef2fc] dark:bg-slate-800 flex items-center justify-center group-hover:bg-[#2042a3] transition-colors">
+                      <Icon className="w-10 h-10 text-[#2042a3] dark:text-blue-400 group-hover:text-white transition-colors" />
                     </div>
                   )}
                   <div className="p-4 flex-1 flex flex-col">
-                    <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#2042a3] transition-colors leading-snug">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug">
                       {cat.name}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
                       {cat.description}
                     </p>
                   </div>
@@ -619,10 +619,10 @@ export function HomeView() {
       {/* 3. ¿CÓMO FUNCIONA? */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="max-w-xl mb-10">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
             ¿Cómo funciona?
           </h2>
-          <p className="text-base text-slate-600 mt-2">
+          <p className="text-base text-slate-600 dark:text-slate-400 mt-2">
             Resolver un arreglo en tu casa o negocio lleva menos de dos minutos.
           </p>
         </div>
@@ -652,28 +652,28 @@ export function HomeView() {
           ].map((item) => (
             <div
               key={item.step}
-              className="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col"
+              className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col"
             >
-              <span className="text-2xl font-extrabold text-[#2042a3] tabular-nums mb-4">
+              <span className="text-2xl font-extrabold text-[#2042a3] dark:text-blue-400 tabular-nums mb-4">
                 {item.step}
               </span>
-              <h3 className="text-base font-bold text-slate-900 leading-snug mb-2">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug mb-2">
                 {item.title}
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* 4. BLOQUE DE BENEFICIOS */}
-      <section className="bg-slate-50 border-y border-slate-200 py-16">
+      <section className="bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800 py-16 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
               Por qué elegir COCO-OFICIOS
             </h2>
-            <p className="text-base text-slate-600 mt-2">
+            <p className="text-base text-slate-600 dark:text-slate-400 mt-2">
               Pensado para generar confianza real entre vecinos y trabajadores locales.
             </p>
           </div>
@@ -705,15 +705,15 @@ export function HomeView() {
               return (
                 <div
                   key={b.title}
-                  className="bg-white p-6 rounded-2xl border border-slate-200 flex flex-col"
+                  className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col"
                 >
-                  <div className="w-11 h-11 rounded-xl bg-[#eef2fc] text-[#2042a3] flex items-center justify-center mb-4">
+                  <div className="w-11 h-11 rounded-xl bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 flex items-center justify-center mb-4">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 mb-2 leading-snug">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2 leading-snug">
                     {b.title}
                   </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">{b.desc}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{b.desc}</p>
                 </div>
               );
             })}
@@ -725,10 +725,10 @@ export function HomeView() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div className="max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
               Negocios que ya se sumaron
             </h2>
-            <p className="text-base text-slate-600 mt-2">
+            <p className="text-base text-slate-600 dark:text-slate-400 mt-2">
               Comercios del rubro que nos acompañan y lucen el cartel de COCO-OFICIOS en su
               local.
             </p>
@@ -740,7 +740,7 @@ export function HomeView() {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm font-semibold text-[#2042a3] hover:underline whitespace-nowrap"
+            className="text-sm font-semibold text-[#2042a3] dark:text-blue-400 hover:underline whitespace-nowrap"
           >
             Quiero sumar mi comercio →
           </a>
@@ -750,16 +750,16 @@ export function HomeView() {
           {partnerBusinesses.map((biz) => (
             <div
               key={biz.id}
-              className="p-5 rounded-2xl border border-slate-200 bg-white flex flex-col"
+              className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col"
             >
-              <div className="w-10 h-10 rounded-lg bg-[#eef2fc] text-[#2042a3] flex items-center justify-center mb-3.5">
+              <div className="w-10 h-10 rounded-lg bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 flex items-center justify-center mb-3.5">
                 <Store className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-slate-900">{biz.name}</h3>
-              <p className="text-xs font-medium text-[#2042a3] mt-0.5">{biz.rubro}</p>
-              <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">{biz.name}</h3>
+              <p className="text-xs font-medium text-[#2042a3] dark:text-blue-400 mt-0.5">{biz.rubro}</p>
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 space-y-1">
                 <p>{biz.address}, {biz.city}</p>
-                <p className="tabular-nums font-medium text-slate-700">Tel: {biz.phone}</p>
+                <p className="tabular-nums font-medium text-slate-700 dark:text-slate-300">Tel: {biz.phone}</p>
               </div>
             </div>
           ))}
@@ -818,31 +818,31 @@ export function HomeView() {
           onClick={() => setShowRequestModal(false)}
         >
           <div
-            className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-fade-in"
+            className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-in"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <h3 className="text-lg font-bold text-[#2042a3]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="text-lg font-bold text-[#2042a3] dark:text-blue-400">
                 Publicar un pedido en tu zona
               </h3>
               <button
                 type="button"
                 onClick={() => setShowRequestModal(false)}
-                className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg"
+                className="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                 aria-label="Cerrar"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={submitPublicRequest} className="p-6 space-y-4">
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-slate-600 dark:text-slate-400">
                 Contanos qué necesitás. Tu pedido llegará al panel{' '}
-                <strong>Pedidos en tu zona</strong> y hasta 3 profesionales del rubro podrán
+                <strong className="text-slate-900 dark:text-white">Pedidos en tu zona</strong> y hasta 3 profesionales del rubro podrán
                 tomarlo para escribirte por WhatsApp.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Tu nombre *
                   </label>
                   <input
@@ -851,11 +851,11 @@ export function HomeView() {
                     value={reqClientName}
                     onChange={(e) => setReqClientName(e.target.value)}
                     placeholder="Ej: Marina López"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Tu WhatsApp *
                   </label>
                   <input
@@ -864,20 +864,20 @@ export function HomeView() {
                     value={reqClientPhone}
                     onChange={(e) => setReqClientPhone(e.target.value)}
                     placeholder="Ej: 3549551122"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Rubro / Oficio *
                   </label>
                   <select
                     required
                     value={reqCategory}
                     onChange={(e) => setReqCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:border-[#2042a3] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:border-[#2042a3] focus:outline-none"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.name}>
@@ -887,14 +887,14 @@ export function HomeView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Ciudad *
                   </label>
                   <select
                     required
                     value={reqCity}
                     onChange={(e) => setReqCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:border-[#2042a3] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:border-[#2042a3] focus:outline-none"
                   >
                     {cities.map((c) => (
                       <option key={c.id} value={c.name}>
@@ -905,7 +905,7 @@ export function HomeView() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   ¿Qué trabajo necesitás? *
                 </label>
                 <textarea
@@ -914,14 +914,14 @@ export function HomeView() {
                   value={reqDescription}
                   onChange={(e) => setReqDescription(e.target.value)}
                   placeholder="Describí brevemente el problema, medidas o urgencia..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowRequestModal(false)}
-                  className="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200"
+                  className="px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700"
                 >
                   Cancelar
                 </button>

@@ -16,9 +16,13 @@ import {
   AlertCircle,
   Upload,
   Image as ImageIcon,
+  Settings,
+  BarChart3,
+  CreditCard,
+  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { ADMIN_CREDENTIALS, SUGGESTED_TAGS } from '../data/seedData';
+import { SUGGESTED_TAGS } from '../data/seedData';
 import { SubscriptionStatus } from '../types';
 import {
   buildWhatsappUrl,
@@ -27,6 +31,7 @@ import {
   getCategoryIcon,
   readImageAsDataUrl,
 } from '../utils/format';
+import { AdminAnalyticsCharts } from './AdminAnalyticsCharts';
 
 function CategoryImagePicker({
   imageUrl,
@@ -55,7 +60,7 @@ function CategoryImagePicker({
 
   return (
     <div className="flex flex-wrap items-center gap-3.5">
-      <div className="w-24 aspect-[4/3] rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center shrink-0">
+      <div className="w-24 aspect-[4/3] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden flex items-center justify-center shrink-0">
         {imageUrl ? (
           <img
             src={imageUrl}
@@ -64,7 +69,7 @@ function CategoryImagePicker({
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full bg-[#eef2fc] flex items-center justify-center text-[#2042a3]">
+          <div className="w-full h-full bg-[#eef2fc] dark:bg-slate-800 flex items-center justify-center text-[#2042a3] dark:text-blue-400">
             {iconName ? (
               <FallbackIcon className="w-6 h-6" />
             ) : (
@@ -76,7 +81,7 @@ function CategoryImagePicker({
 
       <div className="space-y-1.5 min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#eef2fc] text-[#2042a3] text-xs font-bold hover:bg-[#dfe7f9] cursor-pointer transition-colors">
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 text-xs font-bold hover:bg-[#dfe7f9] dark:hover:bg-slate-700 cursor-pointer transition-colors">
             <Upload className="w-3.5 h-3.5" />
             <span>{imageUrl ? 'Reemplazar imagen' : 'Subir imagen'}</span>
             <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
@@ -85,14 +90,14 @@ function CategoryImagePicker({
             <button
               type="button"
               onClick={() => onChange(undefined)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 bg-white text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900 bg-white dark:bg-slate-900 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Eliminar imagen</span>
             </button>
           )}
         </div>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
           JPG, PNG o WebP (máx. 5 MB). Formato recomendado 4:3. Si no cargás imagen, se muestra un ícono.
         </p>
       </div>
@@ -103,6 +108,8 @@ function CategoryImagePicker({
 export function AdminView() {
   const {
     isAdminAuthenticated,
+    adminCredentials,
+    updateAdminCredentials,
     loginAdmin,
     logoutAdmin,
     navigate,
@@ -122,6 +129,7 @@ export function AdminView() {
     updateCity,
     deleteCity,
     updateSubscriptionConfig,
+    showToast,
   } = useApp();
 
   // Estado Login Admin
@@ -129,9 +137,17 @@ export function AdminView() {
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
 
-  // Tabs del panel
-  const [activeTab, setActiveTab] = useState<'pros' | 'taxonomy' | 'subscription'>('pros');
+  // Tabs del panel principal y vista de configuración (engranaje)
+  const [activeTab, setActiveTab] = useState<'pros' | 'taxonomy' | 'settings'>('pros');
+  const [settingsTab, setSettingsTab] = useState<'charts' | 'subscription' | 'security'>('charts');
   const [proFilter, setProFilter] = useState('');
+
+  // Form credenciales de administrador
+  const [currentAdminPass, setCurrentAdminPass] = useState('');
+  const [newAdminUser, setNewAdminUser] = useState(adminCredentials.username);
+  const [newAdminPass, setNewAdminPass] = useState('');
+  const [confirmAdminPass, setConfirmAdminPass] = useState('');
+  const [credsError, setCredsError] = useState('');
 
   // Modal mensaje interno
   const [messageTargetId, setMessageTargetId] = useState<string | null>(null);
@@ -170,13 +186,42 @@ export function AdminView() {
     e.preventDefault();
     setLoginError('');
     if (
-      username.trim() === ADMIN_CREDENTIALS.username &&
-      password === ADMIN_CREDENTIALS.password
+      username.trim() === adminCredentials.username &&
+      password === adminCredentials.password
     ) {
       loginAdmin();
     } else {
       setLoginError('Usuario o contraseña de administrador incorrectos.');
     }
+  };
+
+  const handleSaveAdminCredentials = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCredsError('');
+    if (currentAdminPass !== adminCredentials.password) {
+      setCredsError('La contraseña actual es incorrecta.');
+      return;
+    }
+    const cleanUser = newAdminUser.trim();
+    if (!cleanUser) {
+      setCredsError('El nombre de usuario no puede estar vacío.');
+      return;
+    }
+    const finalPassword = newAdminPass ? newAdminPass : adminCredentials.password;
+    if (newAdminPass) {
+      if (newAdminPass.length < 4) {
+        setCredsError('La nueva contraseña debe tener al menos 4 caracteres.');
+        return;
+      }
+      if (newAdminPass !== confirmAdminPass) {
+        setCredsError('Las contraseñas nuevas no coinciden.');
+        return;
+      }
+    }
+    updateAdminCredentials(cleanUser, finalPassword);
+    setCurrentAdminPass('');
+    setNewAdminPass('');
+    setConfirmAdminPass('');
   };
 
   if (!isAdminAuthenticated) {
@@ -185,35 +230,35 @@ export function AdminView() {
         <button
           type="button"
           onClick={() => navigate({ page: 'home' })}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#2042a3] mb-6"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#2042a3] dark:hover:text-blue-400 mb-6"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Volver al sitio</span>
         </button>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-7 shadow-lg space-y-5">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-7 shadow-lg space-y-5">
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-[#eef2fc] text-[#2042a3] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6" />
             </div>
-            <h1 className="text-xl font-extrabold text-slate-900">
+            <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
               Acceso Administrador
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Panel privado de gestión de COCO-OFICIOS
             </p>
           </div>
 
           {loginError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
               <span>{loginError}</span>
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Usuario
               </label>
               <input
@@ -222,11 +267,11 @@ export function AdminView() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Contraseña
               </label>
               <input
@@ -235,7 +280,7 @@ export function AdminView() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
             </div>
             <button
@@ -246,9 +291,9 @@ export function AdminView() {
             </button>
           </form>
 
-          {/* Nota discreta para entorno demo editable en seedData.ts */}
+          {/* Nota discreta para entorno demo */}
           <p className="text-[11px] text-center text-slate-400">
-            Clave demo configurable en <code>src/data/seedData.ts</code> ({ADMIN_CREDENTIALS.username} / {ADMIN_CREDENTIALS.password})
+            Acceso actual editable desde el engranaje de configuración ({adminCredentials.username})
           </p>
         </div>
       </div>
@@ -296,33 +341,56 @@ export function AdminView() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 animate-fade-in space-y-8">
       {/* Encabezado Admin */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <p className="text-xs font-bold text-[#2042a3] mb-1">Panel de Administración</p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <p className="text-xs font-bold text-[#2042a3] dark:text-blue-400 mb-1">
+            Panel de Administración
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             Gestión de COCO-OFICIOS
           </h1>
-          <p className="text-sm text-slate-600 mt-1 tabular-nums">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 tabular-nums">
             {professionals.length} registrados · {visibleCount} visibles ·{' '}
             {categories.length} categorías · {cities.length} ciudades
           </p>
         </div>
-        <button
-          type="button"
-          onClick={logoutAdmin}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 self-start sm:self-auto"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Salir del Admin</span>
-        </button>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              if (activeTab === 'settings') {
+                setActiveTab('pros');
+              } else {
+                setNewAdminUser(adminCredentials.username);
+                setActiveTab('settings');
+              }
+            }}
+            className={`inline-flex items-center justify-center w-10 h-10 rounded-xl border transition-colors ${
+              activeTab === 'settings'
+                ? 'bg-[#2042a3] border-[#2042a3] text-white'
+                : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#2042a3] hover:text-[#2042a3] dark:hover:text-blue-400'
+            }`}
+            aria-label="Configuración del panel de administración"
+            title="Configuración, gráficos y suscripción"
+          >
+            <Settings className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={logoutAdmin}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Salir del Admin</span>
+          </button>
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200">
+      {/* Tabs principales (Suscripción y Cobros migrado al engranaje de configuración) */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800">
         {[
           { id: 'pros', label: `Profesionales (${professionals.length})` },
           { id: 'taxonomy', label: 'Categorías y Ciudades' },
-          { id: 'subscription', label: 'Suscripción y Cobros' },
         ].map((t) => (
           <button
             key={t.id}
@@ -330,13 +398,19 @@ export function AdminView() {
             onClick={() => setActiveTab(t.id as typeof activeTab)}
             className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors whitespace-nowrap tabular-nums ${
               activeTab === t.id
-                ? 'border-[#2042a3] text-[#2042a3]'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+                ? 'border-[#2042a3] dark:border-blue-400 text-[#2042a3] dark:text-blue-400'
+                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {t.label}
           </button>
         ))}
+        {activeTab === 'settings' && (
+          <span className="px-4 py-3 text-sm font-bold border-b-2 border-[#2042a3] dark:border-blue-400 text-[#2042a3] dark:text-blue-400 inline-flex items-center gap-1.5 whitespace-nowrap">
+            <Settings className="w-4 h-4" />
+            <span>Configuración</span>
+          </span>
+        )}
       </div>
 
       {/* TAB 1: GESTIÓN DE PROFESIONALES */}
@@ -348,9 +422,9 @@ export function AdminView() {
               value={proFilter}
               onChange={(e) => setProFilter(e.target.value)}
               placeholder="Buscar por nombre, rubro, email o zona..."
-              className="w-full sm:max-w-sm px-4 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+              className="w-full sm:max-w-sm px-4 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-sm focus:border-[#2042a3] focus:outline-none"
             />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Solo los profesionales marcados como <strong>Visible</strong> aparecen en el
               buscador público.
             </p>
@@ -360,37 +434,39 @@ export function AdminView() {
             {filteredPros.map((pro) => (
               <div
                 key={pro.id}
-                className={`bg-white border rounded-2xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5 ${
-                  pro.visible ? 'border-slate-200' : 'border-amber-200 bg-amber-50/30'
+                className={`bg-white dark:bg-slate-900 border rounded-2xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5 ${
+                  pro.visible
+                    ? 'border-slate-200 dark:border-slate-800'
+                    : 'border-amber-200 dark:border-amber-800/70 bg-amber-50/30 dark:bg-amber-950/20'
                 }`}
               >
                 <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
                       {pro.firstName} {pro.lastName}
                     </h3>
-                    <span aria-hidden="true" className="text-slate-300">
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                       ·
                     </span>
-                    <span className="text-xs font-medium text-slate-600 truncate">
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
                       {pro.businessName}
                     </span>
                     {pro.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="text-xs font-bold text-[#2042a3] bg-[#eef2fc] px-2 py-0.5 rounded"
+                        className="text-xs font-bold text-[#2042a3] dark:text-blue-300 bg-[#eef2fc] dark:bg-slate-800 px-2 py-0.5 rounded"
                       >
                         {tag}
                       </span>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     {pro.email} · Tel/WA: {pro.whatsapp || pro.phone || 'Sin dato'} ·
                     Registro: <span className="tabular-nums">{formatDateES(pro.registeredAt)}</span>
                   </p>
-                  <p className="text-xs text-slate-700">
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
                     <strong>Rubros:</strong> {pro.categories.join(', ') || 'Sin asignar'}{' '}
-                    <span className="mx-1.5 text-slate-300">|</span>
+                    <span className="mx-1.5 text-slate-300 dark:text-slate-600">|</span>
                     <strong>Zonas:</strong> {pro.workingZones.join(', ') || 'Sin asignar'}
                   </p>
                 </div>
@@ -405,7 +481,7 @@ export function AdminView() {
                         e.target.value as SubscriptionStatus
                       )
                     }
-                    className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800"
+                    className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100"
                     aria-label="Estado de suscripción"
                   >
                     <option value="Mes gratis activo">Mes gratis activo</option>
@@ -420,8 +496,8 @@ export function AdminView() {
                     onClick={() => toggleProfessionalVisibility(pro.id)}
                     className={`h-10 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap ${
                       pro.visible
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-                        : 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950'
+                        : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     {pro.visible ? (
@@ -441,7 +517,7 @@ export function AdminView() {
                   <button
                     type="button"
                     onClick={() => setTagTargetId(pro.id)}
-                    className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:border-[#2042a3] hover:text-[#2042a3] inline-flex items-center gap-1.5"
+                    className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#2042a3] hover:text-[#2042a3] dark:hover:text-blue-400 inline-flex items-center gap-1.5"
                   >
                     <Tag className="w-3.5 h-3.5" />
                     <span>Etiquetas</span>
@@ -451,7 +527,7 @@ export function AdminView() {
                   <button
                     type="button"
                     onClick={() => setMessageTargetId(pro.id)}
-                    className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:border-[#2042a3] hover:text-[#2042a3] inline-flex items-center gap-1.5"
+                    className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#2042a3] hover:text-[#2042a3] dark:hover:text-blue-400 inline-flex items-center gap-1.5"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Aviso</span>
@@ -481,8 +557,8 @@ export function AdminView() {
       {activeTab === 'taxonomy' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Categorías */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
-            <h2 className="text-lg font-extrabold text-[#2042a3]">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+            <h2 className="text-lg font-extrabold text-[#2042a3] dark:text-blue-400">
               Categorías de oficios ({categories.length})
             </h2>
 
@@ -500,26 +576,26 @@ export function AdminView() {
                 setNewCatDesc('');
                 setNewCatImage(undefined);
               }}
-              className="space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200"
+              className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700"
             >
-              <p className="text-xs font-bold text-slate-700">Agregar nueva categoría</p>
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Agregar nueva categoría</p>
               <input
                 required
                 type="text"
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
                 placeholder="Ej: Herrería"
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
               <input
                 type="text"
                 value={newCatDesc}
                 onChange={(e) => setNewCatDesc(e.target.value)}
                 placeholder="Breve descripción..."
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
               <div className="pt-1">
-                <p className="text-xs font-semibold text-slate-600 mb-2">
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
                   Imagen de portada (opcional)
                 </p>
                 <CategoryImagePicker imageUrl={newCatImage} onChange={setNewCatImage} />
@@ -533,37 +609,37 @@ export function AdminView() {
               </button>
             </form>
 
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {categories.map((cat) => {
                 const CatIcon = getCategoryIcon(cat.iconName);
                 return (
                   <div key={cat.id} className="py-3.5 flex items-start justify-between gap-3">
                     {editingCatId === cat.id ? (
-                      <div className="flex-1 space-y-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="flex-1 space-y-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
                         <div className="space-y-2">
-                          <label className="block text-xs font-semibold text-slate-600">
+                          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                             Nombre
                           </label>
                           <input
                             type="text"
                             value={editCatName}
                             onChange={(e) => setEditCatName(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-xs font-semibold text-slate-600">
+                          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                             Descripción breve
                           </label>
                           <input
                             type="text"
                             value={editCatDesc}
                             onChange={(e) => setEditCatDesc(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs focus:border-[#2042a3] focus:outline-none"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:border-[#2042a3] focus:outline-none"
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-xs font-semibold text-slate-600">
+                          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                             Imagen en el inicio
                           </label>
                           <CategoryImagePicker
@@ -588,7 +664,7 @@ export function AdminView() {
                           <button
                             type="button"
                             onClick={() => setEditingCatId(null)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-300"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-300 dark:hover:bg-slate-600"
                           >
                             <X className="w-3.5 h-3.5" />
                             <span>Cancelar</span>
@@ -598,7 +674,7 @@ export function AdminView() {
                     ) : (
                       <>
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="w-16 aspect-[4/3] rounded-lg border border-slate-200 overflow-hidden bg-[#eef2fc] flex items-center justify-center shrink-0">
+                          <div className="w-16 aspect-[4/3] rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden bg-[#eef2fc] dark:bg-slate-800 flex items-center justify-center shrink-0">
                             {cat.imageUrl ? (
                               <img
                                 src={cat.imageUrl}
@@ -607,14 +683,14 @@ export function AdminView() {
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <CatIcon className="w-5 h-5 text-[#2042a3]" />
+                              <CatIcon className="w-5 h-5 text-[#2042a3] dark:text-blue-400" />
                             )}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-slate-900 leading-snug">
+                            <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
                               {cat.name}
                             </p>
-                            <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
                               {cat.description}
                             </p>
                             <p className="text-[11px] text-slate-400 mt-1">
@@ -631,7 +707,7 @@ export function AdminView() {
                               setEditCatDesc(cat.description);
                               setEditCatImage(cat.imageUrl);
                             }}
-                            className="p-2 text-slate-500 hover:text-[#2042a3] rounded-lg hover:bg-slate-100"
+                            className="p-2 text-slate-500 dark:text-slate-400 hover:text-[#2042a3] dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
                             aria-label={`Editar ${cat.name}`}
                           >
                             <Pencil className="w-4 h-4" />
@@ -639,7 +715,7 @@ export function AdminView() {
                           <button
                             type="button"
                             onClick={() => deleteCategory(cat.id)}
-                            className="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50"
+                            className="p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40"
                             aria-label={`Eliminar ${cat.name}`}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -655,8 +731,8 @@ export function AdminView() {
 
           {/* Ciudades */}
           <section className="space-y-6">
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
-              <h2 className="text-lg font-extrabold text-[#2042a3]">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+              <h2 className="text-lg font-extrabold text-[#2042a3] dark:text-blue-400">
                 Ciudades y zonas ({cities.length})
               </h2>
 
@@ -667,9 +743,9 @@ export function AdminView() {
                   addCity(newCityName, newCityProv);
                   setNewCityName('');
                 }}
-                className="space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200"
+                className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700"
               >
-                <p className="text-xs font-bold text-slate-700">Agregar nueva ciudad</p>
+                <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Agregar nueva ciudad</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
                     required
@@ -677,14 +753,14 @@ export function AdminView() {
                     value={newCityName}
                     onChange={(e) => setNewCityName(e.target.value)}
                     placeholder="Ej: Serrezuela"
-                    className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm"
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                   />
                   <input
                     type="text"
                     value={newCityProv}
                     onChange={(e) => setNewCityProv(e.target.value)}
                     placeholder="Provincia"
-                    className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm"
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                   />
                 </div>
                 <button
@@ -696,7 +772,7 @@ export function AdminView() {
                 </button>
               </form>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {cities.map((city) => (
                   <div key={city.id} className="py-3 flex items-center justify-between gap-3">
                     {editingCityId === city.id ? (
@@ -705,13 +781,13 @@ export function AdminView() {
                           type="text"
                           value={editCityName}
                           onChange={(e) => setEditCityName(e.target.value)}
-                          className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded border border-slate-300 text-sm"
+                          className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                         />
                         <input
                           type="text"
                           value={editCityProv}
                           onChange={(e) => setEditCityProv(e.target.value)}
-                          className="w-32 px-2.5 py-1.5 rounded border border-slate-300 text-sm"
+                          className="w-32 px-2.5 py-1.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
                         />
                         <button
                           type="button"
@@ -727,7 +803,7 @@ export function AdminView() {
                         <button
                           type="button"
                           onClick={() => setEditingCityId(null)}
-                          className="p-1.5 rounded bg-slate-200 text-slate-700"
+                          className="p-1.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"
                           aria-label="Cancelar"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -736,8 +812,8 @@ export function AdminView() {
                     ) : (
                       <>
                         <div>
-                          <p className="text-sm font-bold text-slate-900">{city.name}</p>
-                          <p className="text-xs text-slate-500">{city.province}</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{city.name}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">{city.province}</p>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
@@ -747,7 +823,7 @@ export function AdminView() {
                               setEditCityName(city.name);
                               setEditCityProv(city.province);
                             }}
-                            className="p-2 text-slate-500 hover:text-[#2042a3] rounded-lg hover:bg-slate-100"
+                            className="p-2 text-slate-500 dark:text-slate-400 hover:text-[#2042a3] dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
                             aria-label={`Editar ${city.name}`}
                           >
                             <Pencil className="w-4 h-4" />
@@ -755,7 +831,7 @@ export function AdminView() {
                           <button
                             type="button"
                             onClick={() => deleteCity(city.id)}
-                            className="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50"
+                            className="p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40"
                             aria-label={`Eliminar ${city.name}`}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -769,28 +845,28 @@ export function AdminView() {
             </div>
 
             {zoneSuggestions.length > 0 && (
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-3">
-                <h3 className="text-sm font-extrabold text-slate-900">
+              <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                   Zonas sugeridas por usuarios ({zoneSuggestions.length})
                 </h3>
                 <div className="space-y-2 text-xs">
                   {zoneSuggestions.map((s) => (
                     <div
                       key={s.id}
-                      className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-lg px-3.5 py-2.5"
+                      className="flex items-center justify-between gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3.5 py-2.5"
                     >
                       <div>
-                        <p className="font-bold text-slate-900">
+                        <p className="font-bold text-slate-900 dark:text-white">
                           {s.zoneName} ({s.province})
                         </p>
-                        <p className="text-slate-500">
+                        <p className="text-slate-500 dark:text-slate-400">
                           Sugerido por {s.suggestedBy} · {formatDateES(s.date)}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => addCity(s.zoneName, s.province)}
-                        className="text-[#2042a3] font-bold hover:underline shrink-0"
+                        className="text-[#2042a3] dark:text-blue-400 font-bold hover:underline shrink-0"
                       >
                         + Sumar
                       </button>
@@ -803,125 +879,257 @@ export function AdminView() {
         </div>
       )}
 
-      {/* TAB 3: CONFIGURACIÓN DE SUSCRIPCIÓN */}
-      {activeTab === 'subscription' && (
-        <section className="max-w-2xl bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
-          <div>
-            <h2 className="text-xl font-extrabold text-[#2042a3]">
-              Configuración de Suscripción
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Estos datos se muestran automáticamente dentro del Dashboard de cada
-              profesional registrado.
-            </p>
+      {/* VISTA DEL ENGRANAJE: CONFIGURACIÓN, GRÁFICOS, SUSCRIPCIÓN Y ACCESO ADMIN */}
+      {activeTab === 'settings' && (
+        <section className="space-y-6 animate-fade-in">
+          <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-fit">
+            {[
+              { id: 'charts', label: 'Gráficos de gestión', icon: BarChart3 },
+              { id: 'subscription', label: 'Suscripción y Cobros', icon: CreditCard },
+              { id: 'security', label: 'Usuario y Contraseña', icon: ShieldCheck },
+            ].map((sub) => {
+              const Icon = sub.icon;
+              const isSelected = settingsTab === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setSettingsTab(sub.id as typeof settingsTab)}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-white dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{sub.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <form onSubmit={handleSaveSubscription} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {settingsTab === 'charts' && <AdminAnalyticsCharts />}
+
+          {settingsTab === 'subscription' && (
+            <div className="max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Precio mensual (ARS)
-                </label>
-                <input
-                  required
-                  type="number"
-                  min={0}
-                  step={500}
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
-                />
-                <p className="text-xs text-slate-500 mt-1 tabular-nums">
-                  Vista previa: {formatARS(Number(price) || 0)} ARS
+                <h2 className="text-xl font-extrabold text-[#2042a3] dark:text-blue-400">
+                  Configuración de Suscripción y Cobros
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  Estos datos se muestran automáticamente dentro del Dashboard de cada
+                  profesional registrado.
                 </p>
               </div>
+
+              <form onSubmit={handleSaveSubscription} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Precio mensual (ARS)
+                    </label>
+                    <input
+                      required
+                      type="number"
+                      min={0}
+                      step={500}
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                    />
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                      Vista previa: {formatARS(Number(price) || 0)} ARS
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Ventana de vencimiento
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={dueWindow}
+                      onChange={(e) => setDueWindow(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      CBU / CVU
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={cbu}
+                      onChange={(e) => setCbu(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Alias
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={alias}
+                      onChange={(e) => setAlias(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Banco / Billetera
+                  </label>
+                  <input
+                    type="text"
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Titular de la cuenta
+                  </label>
+                  <input
+                    type="text"
+                    value={accountHolder}
+                    onChange={(e) => setAccountHolder(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    WhatsApp receptor de comprobantes
+                  </label>
+                  <input
+                    type="text"
+                    value={adminWa}
+                    onChange={(e) => setAdminWa(e.target.value)}
+                    placeholder="5493549412345"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+
+                <div className="pt-3">
+                  <button
+                    type="submit"
+                    className="px-6 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
+                  >
+                    Guardar configuración
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {settingsTab === 'security' && (
+            <div className="max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Ventana de vencimiento
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={dueWindow}
-                  onChange={(e) => setDueWindow(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
-                />
+                <h2 className="text-xl font-extrabold text-[#2042a3] dark:text-blue-400">
+                  Usuario y contraseña del Administrador
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  Actualizá tus credenciales de acceso al panel privado. Los cambios se
+                  aplican al instante para el próximo inicio de sesión.
+                </p>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  CBU / CVU
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={cbu}
-                  onChange={(e) => setCbu(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Alias
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={alias}
-                  onChange={(e) => setAlias(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
-                />
-              </div>
-            </div>
+              {credsError && (
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-300 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
+                  <span>{credsError}</span>
+                </div>
+              )}
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Banco / Billetera
-              </label>
-              <input
-                type="text"
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
-              />
-            </div>
+              <form onSubmit={handleSaveAdminCredentials} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Contraseña actual *
+                  </label>
+                  <input
+                    required
+                    type="password"
+                    value={currentAdminPass}
+                    onChange={(e) => setCurrentAdminPass(e.target.value)}
+                    placeholder="Ingresá tu contraseña actual para confirmar"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Titular de la cuenta
-              </label>
-              <input
-                type="text"
-                value={accountHolder}
-                onChange={(e) => setAccountHolder(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
-              />
-            </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Usuario administrador *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={newAdminUser}
+                    onChange={(e) => setNewAdminUser(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                WhatsApp receptor de comprobantes
-              </label>
-              <input
-                type="text"
-                value={adminWa}
-                onChange={(e) => setAdminWa(e.target.value)}
-                placeholder="5493549412345"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
-              />
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Nueva contraseña (opcional)
+                    </label>
+                    <input
+                      type="password"
+                      value={newAdminPass}
+                      onChange={(e) => setNewAdminPass(e.target.value)}
+                      placeholder="Dejar vacío para mantener"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Repetir nueva contraseña
+                    </label>
+                    <input
+                      type="password"
+                      value={confirmAdminPass}
+                      onChange={(e) => setConfirmAdminPass(e.target.value)}
+                      placeholder="Confirmar contraseña"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                    />
+                  </div>
+                </div>
 
-            <div className="pt-3">
-              <button
-                type="submit"
-                className="px-6 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
-              >
-                Guardar configuración
-              </button>
+                <div className="pt-2 flex items-center gap-3">
+                  <button
+                    type="submit"
+                    className="px-6 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
+                  >
+                    Guardar credenciales
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewAdminUser(adminCredentials.username);
+                      setCurrentAdminPass('');
+                      setNewAdminPass('');
+                      setConfirmAdminPass('');
+                      setCredsError('');
+                      showToast('Cambios descartados.', 'info');
+                    }}
+                    className="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
             </div>
-          </form>
+          )}
         </section>
       )}
 
@@ -932,22 +1140,22 @@ export function AdminView() {
           onClick={() => setMessageTargetId(null)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 animate-fade-in"
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-fade-in"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-[#2042a3]">
+              <h3 className="text-base font-extrabold text-[#2042a3] dark:text-blue-400">
                 Enviar aviso a {messageTarget.firstName} {messageTarget.lastName}
               </h3>
               <button
                 type="button"
                 onClick={() => setMessageTargetId(null)}
-                className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-lg"
+                className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Este mensaje aparecerá destacado en el Dashboard cuando el profesional inicie
               sesión.
             </p>
@@ -958,13 +1166,13 @@ export function AdminView() {
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
                 placeholder="Ej: Recordá enviar el comprobante de tu cuota mensual antes del día 10."
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setMessageTargetId(null)}
-                  className="px-4 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700"
+                  className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
                 >
                   Cancelar
                 </button>
@@ -987,17 +1195,17 @@ export function AdminView() {
           onClick={() => setTagTargetId(null)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 animate-fade-in"
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-fade-in"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-[#2042a3]">
+              <h3 className="text-base font-extrabold text-[#2042a3] dark:text-blue-400">
                 Etiquetas para {tagTarget.firstName} {tagTarget.lastName}
               </h3>
               <button
                 type="button"
                 onClick={() => setTagTargetId(null)}
-                className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-lg"
+                className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1013,7 +1221,7 @@ export function AdminView() {
                     className={`px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
                       active
                         ? 'bg-[#2042a3] border-[#2042a3] text-white'
-                        : 'bg-white border-slate-300 text-slate-700 hover:border-[#2042a3]'
+                        : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#2042a3]'
                     }`}
                   >
                     {active ? `✓ ${tag}` : `+ ${tag}`}
@@ -1035,11 +1243,11 @@ export function AdminView() {
                 value={customTag}
                 onChange={(e) => setCustomTag(e.target.value)}
                 placeholder="Otra etiqueta personalizada..."
-                className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs"
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-[#eef2fc] text-[#2042a3] text-xs font-bold hover:bg-[#dfe7f9]"
+                className="px-4 py-2 rounded-lg bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 text-xs font-bold hover:bg-[#dfe7f9] dark:hover:bg-slate-700"
               >
                 Sumar
               </button>
