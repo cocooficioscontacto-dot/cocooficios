@@ -245,14 +245,7 @@ export function DashboardView() {
             <ExternalLink className="w-4 h-4" />
             <span>Ver mi perfil público</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setShowPersonalModal(true)}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 text-white border border-white/25 font-semibold text-sm hover:bg-white/25 transition-colors whitespace-nowrap"
-          >
-            <UserCog className="w-4 h-4" />
-            <span>Cambiar datos personales</span>
-          </button>
+          
         </div>
       </section>
 
