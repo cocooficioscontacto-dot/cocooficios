@@ -1,0 +1,6 @@
+{
+  "name": "COCO-OFICIOS",
+  "description": "Plataforma directorio que conecta a personas que necesitan un oficio con profesionales independientes de su zona, con trato directo y sin comisiones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

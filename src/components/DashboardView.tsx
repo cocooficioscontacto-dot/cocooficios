@@ -1,0 +1,748 @@
+import { useState, useEffect } from 'react';
+import {
+  ExternalLink,
+  MessageCircle,
+  ShieldCheck,
+  UserCog,
+  Copy,
+  Check,
+  CreditCard,
+  AlertTriangle,
+  Bell,
+  X,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { buildWhatsappUrl, formatARS, formatDateES } from '../utils/format';
+import {
+  ZonesMultiSelect,
+  CategoriesCheckboxSelector,
+  ProfilePhotoUploader,
+  GalleryUploader,
+  ScheduleBuilder,
+  PaymentMethodsField,
+  BudgetPolicySelect,
+  ToggleSwitch,
+} from './ProfileFormFields';
+
+export function DashboardView() {
+  const {
+    currentProfessional,
+    updateProfessional,
+    deleteProfessionalAccount,
+    markAdminMessagesRead,
+    subscriptionConfig,
+    navigate,
+    showToast,
+  } = useApp();
+
+  const [businessName, setBusinessName] = useState('');
+  const [bio, setBio] = useState('');
+  const [workingZones, setWorkingZones] = useState<string[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [address, setAddress] = useState('');
+  const [schedules, setSchedules] = useState(currentProfessional?.schedules || []);
+  const [paymentMethods, setPaymentMethods] = useState(
+    currentProfessional?.paymentMethods || []
+  );
+  const [budgetPolicy, setBudgetPolicy] = useState(
+    currentProfessional?.budgetPolicy || 'Presupuesto sin cargo'
+  );
+  const [issuesInvoice, setIssuesInvoice] = useState(false);
+  const [service24h, setService24h] = useState(false);
+  const [profileImage, setProfileImage] = useState<string | undefined>(undefined);
+  const [gallery, setGallery] = useState<string[]>([]);
+  const [instagram, setInstagram] = useState('');
+  const [facebook, setFacebook] = useState('');
+
+  // Datos personales modal
+  const [showPersonalModal, setShowPersonalModal] = useState(false);
+  const [pFirstName, setPFirstName] = useState('');
+  const [pLastName, setPLastName] = useState('');
+  const [pEmail, setPEmail] = useState('');
+  const [pPhone, setPPhone] = useState('');
+  const [pWhatsapp, setPWhatsapp] = useState('');
+
+  // Confirmación eliminar cuenta
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [copiedField, setCopiedField] = useState<'cbu' | 'alias' | null>(null);
+
+  const syncFormFromProfessional = () => {
+    if (!currentProfessional) return;
+    setBusinessName(currentProfessional.businessName);
+    setBio(currentProfessional.bio);
+    setWorkingZones(currentProfessional.workingZones);
+    setCategories(currentProfessional.categories);
+    setAddress(currentProfessional.address);
+    setSchedules(currentProfessional.schedules);
+    setPaymentMethods(currentProfessional.paymentMethods);
+    setBudgetPolicy(currentProfessional.budgetPolicy);
+    setIssuesInvoice(currentProfessional.issuesInvoice);
+    setService24h(currentProfessional.service24h);
+    setProfileImage(currentProfessional.profileImage);
+    setGallery(currentProfessional.gallery);
+    setInstagram(currentProfessional.instagram);
+    setFacebook(currentProfessional.facebook);
+
+    setPFirstName(currentProfessional.firstName);
+    setPLastName(currentProfessional.lastName);
+    setPEmail(currentProfessional.email);
+    setPPhone(currentProfessional.phone);
+    setPWhatsapp(currentProfessional.whatsapp);
+  };
+
+  useEffect(() => {
+    syncFormFromProfessional();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentProfessional?.id]);
+
+  if (!currentProfessional) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center">
+        <h1 className="text-2xl font-bold text-slate-900 mb-3">
+          Iniciá sesión para ver tu panel
+        </h1>
+        <button
+          type="button"
+          onClick={() => navigate({ page: 'auth', mode: 'login' })}
+          className="px-6 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c]"
+        >
+          Iniciar sesión
+        </button>
+      </div>
+    );
+  }
+
+  const unreadMessages = currentProfessional.adminMessages.filter((m) => !m.read);
+
+  const handleCopy = (value: string, field: 'cbu' | 'alias') => {
+    navigator.clipboard?.writeText(value).catch(() => {});
+    setCopiedField(field);
+    showToast(`${field.toUpperCase()} copiado al portapapeles.`);
+    window.setTimeout(() => setCopiedField(null), 1800);
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateProfessional(currentProfessional.id, {
+      businessName: businessName.trim() || `${currentProfessional.firstName} ${currentProfessional.lastName}`,
+      bio: bio.slice(0, 1500),
+      workingZones,
+      baseCity: workingZones[0] || currentProfessional.baseCity,
+      categories,
+      address: address.trim(),
+      schedules,
+      paymentMethods,
+      budgetPolicy,
+      issuesInvoice,
+      service24h,
+      profileImage,
+      gallery,
+      instagram: instagram.trim(),
+      facebook: facebook.trim(),
+      onboardingCompleted: true,
+    });
+    showToast('Tu perfil fue guardado correctamente.');
+  };
+
+  const handleCancelEdit = () => {
+    syncFormFromProfessional();
+    showToast('Cambios descartados.', 'info');
+  };
+
+  const handleSavePersonal = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateProfessional(currentProfessional.id, {
+      firstName: pFirstName.trim(),
+      lastName: pLastName.trim(),
+      email: pEmail.trim().toLowerCase(),
+      phone: pPhone.trim(),
+      whatsapp: pWhatsapp.trim(),
+    });
+    setShowPersonalModal(false);
+    showToast('Datos personales actualizados.');
+  };
+
+  const statusTone =
+    currentProfessional.subscriptionStatus === 'Al día' ||
+    currentProfessional.subscriptionStatus === 'Mes gratis activo'
+      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+      : currentProfessional.subscriptionStatus === 'Pendiente'
+        ? 'bg-amber-50 border-amber-200 text-amber-800'
+        : 'bg-red-50 border-red-200 text-red-800';
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-fade-in space-y-8">
+      {/* Mensajes internos del Administrador */}
+      {currentProfessional.adminMessages.length > 0 && unreadMessages.length > 0 && (
+        <div className="rounded-2xl bg-[#eef2fc] border border-[#2042a3]/25 p-5 space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-[#2042a3] font-bold text-sm">
+              <Bell className="w-4.5 h-4.5" />
+              <span>Avisos de COCO-OFICIOS ({unreadMessages.length})</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => markAdminMessagesRead(currentProfessional.id)}
+              className="text-xs font-semibold text-[#2042a3] hover:underline"
+            >
+              Marcar como leídos
+            </button>
+          </div>
+          <div className="space-y-2">
+            {unreadMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800"
+              >
+                <p>{msg.text}</p>
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                  {formatDateES(msg.date)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* BANNER SUPERIOR */}
+      <section className="bg-[#2042a3] text-white rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-white/85">
+            <span>
+              Hola, {currentProfessional.firstName} {currentProfessional.lastName}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1">
+              {currentProfessional.visible ? (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Perfil visible al público</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Perfil oculto temporalmente</span>
+                </>
+              )}
+            </span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">
+            Recordá tener tu perfil completo. Un perfil completo con fotos reales atrae un
+            80% más de clientes.
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              navigate({ page: 'profile', professionalId: currentProfessional.id })
+            }
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#2042a3] font-bold text-sm hover:bg-slate-100 transition-colors whitespace-nowrap"
+          >
+            <ExternalLink className="w-4 h-4" />
+            <span>Ver mi perfil público</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPersonalModal(true)}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 text-white border border-white/25 font-semibold text-sm hover:bg-white/25 transition-colors whitespace-nowrap"
+          >
+            <UserCog className="w-4 h-4" />
+            <span>Cambiar datos personales</span>
+          </button>
+        </div>
+      </section>
+
+      {/* GRID PRINCIPAL */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* COLUMNA LATERAL: Ayuda, Seguridad, Suscripción */}
+        <aside className="lg:col-span-4 space-y-6 order-1 lg:order-2">
+          {/* Tarjeta Suscripción y Pagos (solo visible para el profesional) */}
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-[#2042a3] flex items-center gap-2">
+                <CreditCard className="w-4.5 h-4.5" />
+                <span>Suscripción y Pagos</span>
+              </h2>
+            </div>
+
+            <div className={`px-3.5 py-2.5 rounded-xl border text-sm font-bold ${statusTone}`}>
+              Estado: {currentProfessional.subscriptionStatus}
+            </div>
+
+            <div className="space-y-1">
+              <p className="text-xs text-slate-500">Cuota mensual vigente</p>
+              <p className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {formatARS(subscriptionConfig.monthlyPrice)}{' '}
+                <span className="text-xs font-semibold text-slate-500">
+                  {subscriptionConfig.currency} / mes
+                </span>
+              </p>
+              <p className="text-xs text-slate-600 leading-relaxed pt-1">
+                Primer mes gratis. El vencimiento es{' '}
+                <strong>{subscriptionConfig.dueWindowText}</strong>. Una vez que transferís,
+                enviá tu comprobante por WhatsApp para mantener tu perfil visible.
+              </p>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+              <div>
+                <p className="text-slate-500">Banco / Billetera</p>
+                <p className="font-semibold text-slate-900">{subscriptionConfig.bankName}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Titular</p>
+                <p className="font-semibold text-slate-900">
+                  {subscriptionConfig.accountHolder}
+                </p>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-slate-500">CBU / CVU</p>
+                  <p className="font-bold text-slate-900 tabular-nums truncate">
+                    {subscriptionConfig.cbu}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(subscriptionConfig.cbu, 'cbu')}
+                  className="p-2 rounded-lg border border-slate-200 bg-white text-[#2042a3] hover:bg-[#eef2fc] shrink-0"
+                  aria-label="Copiar CBU"
+                >
+                  {copiedField === 'cbu' ? (
+                    <Check className="w-4 h-4" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-slate-500">Alias</p>
+                  <p className="font-bold text-slate-900 truncate">
+                    {subscriptionConfig.alias}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(subscriptionConfig.alias, 'alias')}
+                  className="p-2 rounded-lg border border-slate-200 bg-white text-[#2042a3] hover:bg-[#eef2fc] shrink-0"
+                  aria-label="Copiar Alias"
+                >
+                  {copiedField === 'alias' ? (
+                    <Check className="w-4 h-4" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <a
+              href={buildWhatsappUrl(
+                subscriptionConfig.adminWhatsapp,
+                `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName} (${currentProfessional.email}). Envío comprobante de mi cuota mensual (${formatARS(subscriptionConfig.monthlyPrice)} ${subscriptionConfig.currency}) en COCO-OFICIOS.`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Enviar comprobante por WhatsApp</span>
+            </a>
+          </section>
+
+          {/* Seguridad y Confianza */}
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+            <div className="flex items-center gap-2.5 text-[#2042a3]">
+              <ShieldCheck className="w-5 h-5" />
+              <h2 className="text-base font-bold">Seguridad y Confianza</h2>
+            </div>
+            <p className="text-xs font-semibold text-slate-500">
+              Centro de Verificación
+            </p>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Estado actual:{' '}
+              <strong className="text-slate-900">
+                {currentProfessional.verificationStatus}
+              </strong>
+              . Los perfiles verificados por el equipo generan mayor confianza en las
+              búsquedas.
+            </p>
+            <a
+              href={buildWhatsappUrl(
+                subscriptionConfig.adminWhatsapp,
+                `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName} y quiero solicitar la verificación de mi perfil en COCO-OFICIOS.`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex text-sm font-bold text-[#2042a3] hover:underline"
+            >
+              Solicitar verificación →
+            </a>
+          </section>
+
+          {/* Ayuda por WhatsApp */}
+          <section className="bg-[#eef2fc] border border-[#2042a3]/20 rounded-2xl p-6 space-y-2.5">
+            <h2 className="text-base font-bold text-[#2042a3]">
+              ¿Necesitás ayuda con tu perfil?
+            </h2>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Si querés actualizar fotos, sumar un oficio o tenés dudas con tu cuenta,
+              escribinos directo.
+            </p>
+            <a
+              href={buildWhatsappUrl(
+                subscriptionConfig.adminWhatsapp,
+                `Hola! Soy ${currentProfessional.firstName} y necesito asistencia con mi perfil en COCO-OFICIOS.`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2042a3] hover:underline pt-1"
+            >
+              <span>Hablar por WhatsApp →</span>
+            </a>
+          </section>
+        </aside>
+
+        {/* COLUMNA PRINCIPAL: Editor Completo del Perfil + Zona de Peligro */}
+        <div className="lg:col-span-8 space-y-8 order-2 lg:order-1">
+          <form
+            onSubmit={handleSaveProfile}
+            className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6"
+          >
+            <div className="pb-4 border-b border-slate-100">
+              <h2 className="text-xl font-extrabold text-[#2042a3]">
+                Editor de mi perfil público
+              </h2>
+              <p className="text-sm text-slate-600 mt-1">
+                Todos los cambios que guardes se reflejan al instante en el buscador.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                Nombre del negocio o título profesional
+              </label>
+              <input
+                type="text"
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-sm font-bold text-slate-800">Sobre mí</label>
+                <span className="text-xs font-medium text-slate-500 tabular-nums">
+                  {bio.length} / 1500
+                </span>
+              </div>
+              <textarea
+                rows={5}
+                maxLength={1500}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                Zonas de trabajo
+              </label>
+              <ZonesMultiSelect selected={workingZones} onChange={setWorkingZones} />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                Oficios / Categorías
+              </label>
+              <CategoriesCheckboxSelector selected={categories} onChange={setCategories} />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                Dirección / Taller (opcional)
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Dejalo en blanco si solo trabajás a domicilio"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-2">
+                Días y horarios de atención
+              </label>
+              <ScheduleBuilder schedules={schedules} onChange={setSchedules} />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-2">
+                Medios de pago
+              </label>
+              <PaymentMethodsField
+                selected={paymentMethods}
+                onChange={setPaymentMethods}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                Política de presupuesto
+              </label>
+              <BudgetPolicySelect value={budgetPolicy} onChange={setBudgetPolicy} />
+            </div>
+
+            <div className="space-y-3">
+              <ToggleSwitch
+                checked={issuesInvoice}
+                onChange={setIssuesInvoice}
+                label="Emito factura (comprobante oficial)"
+                description="Mostrá en tu perfil que entregás comprobante oficial."
+              />
+              <ToggleSwitch
+                checked={service24h}
+                onChange={setService24h}
+                label="Urgencias 24hs"
+                description="Destacá disponibilidad para emergencias fuera del horario comercial."
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-2">
+                Foto de perfil o logo
+              </label>
+              <ProfilePhotoUploader value={profileImage} onChange={setProfileImage} />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-2">
+                Galería de trabajos (hasta 6 imágenes)
+              </label>
+              <GalleryUploader images={gallery} onChange={setGallery} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                  Instagram
+                </label>
+                <input
+                  type="text"
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  placeholder="@usuario"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                  Facebook
+                </label>
+                <input
+                  type="text"
+                  value={facebook}
+                  onChange={(e) => setFacebook(e.target.value)}
+                  placeholder="Página de Facebook"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="pt-5 border-t border-slate-200 flex flex-wrap items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-6 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
+              >
+                Guardar Perfil
+              </button>
+            </div>
+          </form>
+
+          {/* Zona de Peligro */}
+          <section className="rounded-2xl border border-red-200 bg-red-50/60 p-6 sm:p-7 space-y-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <div>
+                <h2 className="text-base font-extrabold text-red-800">Zona de Peligro</h2>
+                <p className="text-sm text-red-900/80 mt-1 leading-relaxed">
+                  Al eliminar tu cuenta se borrarán permanentemente tus datos, reseñas, fotos
+                  y configuraciones de <strong>COCO-OFICIOS</strong>. Esta acción no se
+                  puede deshacer.
+                </p>
+              </div>
+            </div>
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(true)}
+                className="px-5 py-2.5 rounded-xl bg-red-600 text-white font-bold text-sm hover:bg-red-700 transition-colors"
+              >
+                Eliminar mi cuenta
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* Modal: Cambiar datos personales */}
+      {showPersonalModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          onClick={() => setShowPersonalModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-fade-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+              <h3 className="text-lg font-bold text-[#2042a3]">Datos personales</h3>
+              <button
+                type="button"
+                onClick={() => setShowPersonalModal(false)}
+                className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg"
+                aria-label="Cerrar"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSavePersonal} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Nombre
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={pFirstName}
+                    onChange={(e) => setPFirstName(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Apellido
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={pLastName}
+                    onChange={(e) => setPLastName(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Email
+                </label>
+                <input
+                  required
+                  type="email"
+                  value={pEmail}
+                  onChange={(e) => setPEmail(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Teléfono personal
+                </label>
+                <input
+                  type="tel"
+                  value={pPhone}
+                  onChange={(e) => setPPhone(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  WhatsApp público para clientes
+                </label>
+                <input
+                  required
+                  type="tel"
+                  value={pWhatsapp}
+                  onChange={(e) => setPWhatsapp(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPersonalModal(false)}
+                  className="px-4 py-2.5 rounded-lg bg-slate-100 text-sm font-semibold text-slate-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-lg bg-[#2042a3] text-white text-sm font-bold hover:bg-[#17317c]"
+                >
+                  Guardar cambios
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal confirmación eliminar cuenta */}
+      {showDeleteConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 animate-fade-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-extrabold text-red-700">
+              ¿Seguro que querés eliminar tu cuenta?
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Se eliminarán definitivamente tu perfil, tus fotos, reseñas y configuraciones
+              de <strong>COCO-OFICIOS</strong>. No vas a poder recuperarlos.
+            </p>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(false)}
+                className="px-4 py-2.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  deleteProfessionalAccount(currentProfessional.id);
+                }}
+                className="px-5 py-2.5 rounded-lg bg-red-600 text-white font-bold text-sm hover:bg-red-700"
+              >
+                Sí, eliminar cuenta
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

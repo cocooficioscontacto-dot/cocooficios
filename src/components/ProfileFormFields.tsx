@@ -1,0 +1,568 @@
+import { useState, useRef, useEffect } from 'react';
+import {
+  Check,
+  ChevronDown,
+  Plus,
+  Trash2,
+  Upload,
+  Search,
+  X,
+  Image as ImageIcon,
+} from 'lucide-react';
+import { DayKey, ScheduleBlock, PaymentMethod, BudgetPolicy } from '../types';
+import {
+  DAY_OPTIONS,
+  PAYMENT_METHODS_LIST,
+  BUDGET_POLICIES_LIST,
+} from '../data/seedData';
+import { useApp } from '../context/AppContext';
+import { generateId, readImageAsDataUrl } from '../utils/format';
+
+/* ----------------------------- Multi-select Zonas ----------------------------- */
+export function ZonesMultiSelect({
+  selected,
+  onChange,
+}: {
+  selected: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const { cities, setLegalModal } = useApp();
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  const toggleZone = (name: string) => {
+    if (selected.includes(name)) {
+      onChange(selected.filter((z) => z !== name));
+    } else {
+      onChange([...selected, name]);
+    }
+  };
+
+  return (
+    <div ref={wrapperRef} className="space-y-2">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="w-full min-h-[46px] px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-left text-sm flex items-center justify-between gap-2 hover:border-[#2042a3] transition-colors"
+        >
+          <span className={selected.length ? 'text-slate-900 font-medium' : 'text-slate-500'}>
+            {selected.length > 0
+              ? selected.join(', ')
+              : 'Seleccioná una o varias zonas donde trabajás'}
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
+              open ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {open && (
+          <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-60 overflow-y-auto py-1.5">
+            {cities.map((city) => {
+              const checked = selected.includes(city.name);
+              return (
+                <button
+                  key={city.id}
+                  type="button"
+                  onClick={() => toggleZone(city.name)}
+                  className="w-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between hover:bg-[#eef2fc] transition-colors"
+                >
+                  <div>
+                    <p className="font-medium text-slate-900">{city.name}</p>
+                    <p className="text-xs text-slate-500">{city.province}</p>
+                  </div>
+                  <span
+                    className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
+                      checked
+                        ? 'bg-[#2042a3] border-[#2042a3] text-white'
+                        : 'border-slate-300 bg-white'
+                    }`}
+                  >
+                    {checked && <Check className="w-3.5 h-3.5" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setLegalModal('suggest-zone')}
+        className="text-xs font-semibold text-[#2042a3] hover:underline"
+      >
+        ¿No encontrás tu zona? Sugerila haciendo click aquí
+      </button>
+    </div>
+  );
+}
+
+/* --------------------- Selector buscable de Oficios --------------------- */
+export function CategoriesCheckboxSelector({
+  selected,
+  onChange,
+}: {
+  selected: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const { categories } = useApp();
+  const [query, setQuery] = useState('');
+
+  const filtered = categories.filter((c) =>
+    c.name.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  const toggle = (name: string) => {
+    if (selected.includes(name)) {
+      onChange(selected.filter((item) => item !== name));
+    } else {
+      onChange([...selected, name]);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Buscar oficio o servicio..."
+          className="w-full pl-10 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
+        {filtered.map((cat) => {
+          const checked = selected.includes(cat.name);
+          return (
+            <label
+              key={cat.id}
+              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-sm cursor-pointer transition-colors ${
+                checked
+                  ? 'bg-[#eef2fc] border-[#2042a3] text-[#2042a3] font-semibold'
+                  : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => toggle(cat.name)}
+                className="w-4 h-4 accent-[#2042a3] rounded shrink-0"
+              />
+              <span className="truncate">{cat.name}</span>
+            </label>
+          );
+        })}
+        {filtered.length === 0 && (
+          <p className="col-span-full text-sm text-slate-500 p-3 text-center">
+            No encontramos oficios con ese nombre.
+          </p>
+        )}
+      </div>
+
+      {selected.length > 0 && (
+        <p className="text-xs text-slate-600">
+          Seleccionados ({selected.length}):{' '}
+          <strong className="text-slate-900">{selected.join(', ')}</strong>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* --------------------- Carga de foto de perfil --------------------- */
+export function ProfilePhotoUploader({
+  value,
+  onChange,
+}: {
+  value?: string;
+  onChange: (next?: string) => void;
+}) {
+  const { showToast } = useApp();
+  const [justUploaded, setJustUploaded] = useState(false);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readImageAsDataUrl(file, 640);
+      onChange(dataUrl);
+      setJustUploaded(true);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Error al cargar la imagen.', 'error');
+    }
+    e.target.value = '';
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <div className="w-20 h-20 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+        {value ? (
+          <img src={value} alt="Vista previa" className="w-full h-full object-cover" />
+        ) : (
+          <ImageIcon className="w-7 h-7 text-slate-400" />
+        )}
+      </div>
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#eef2fc] text-[#2042a3] text-sm font-semibold hover:bg-[#dfe7f9] cursor-pointer transition-colors">
+            <Upload className="w-4 h-4" />
+            <span>{value ? 'Cambiar foto o logo' : 'Subir foto o logo'}</span>
+            <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
+          </label>
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange(undefined);
+                setJustUploaded(false);
+              }}
+              className="text-xs font-semibold text-red-600 hover:underline"
+            >
+              Quitar
+            </button>
+          )}
+          {(justUploaded || value) && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+              <Check className="w-3.5 h-3.5" />
+              <span>OK</span>
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-slate-500">JPG, PNG o WebP. Máximo 5 MB.</p>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------- Carga de galería (hasta 6) --------------------- */
+export function GalleryUploader({
+  images,
+  onChange,
+}: {
+  images: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const { showToast } = useApp();
+  const [justUploaded, setJustUploaded] = useState(false);
+
+  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList?.length) return;
+
+    const remaining = 6 - images.length;
+    if (remaining <= 0) {
+      showToast('Ya alcanzaste el máximo de 6 imágenes en la galería.', 'info');
+      e.target.value = '';
+      return;
+    }
+
+    const toProcess = Array.from(fileList).slice(0, remaining);
+    try {
+      const results: string[] = [];
+      for (const file of toProcess) {
+        const url = await readImageAsDataUrl(file, 960);
+        results.push(url);
+      }
+      onChange([...images, ...results]);
+      setJustUploaded(true);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Error al subir imágenes.', 'error');
+    }
+    e.target.value = '';
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <label
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+            images.length >= 6
+              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+              : 'bg-[#eef2fc] text-[#2042a3] hover:bg-[#dfe7f9] cursor-pointer'
+          }`}
+        >
+          <Upload className="w-4 h-4" />
+          <span>Agregar fotos ({images.length}/6)</span>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={images.length >= 6}
+            onChange={handleFiles}
+            className="hidden"
+          />
+        </label>
+        {(justUploaded || images.length > 0) && (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+            <Check className="w-3.5 h-3.5" />
+            <span>OK ({images.length} cargadas)</span>
+          </span>
+        )}
+      </div>
+      <p className="text-xs text-slate-500">
+        Podés subir hasta 6 imágenes de tus trabajos realizados (máximo 5 MB c/u).
+      </p>
+
+      {images.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {images.map((src, idx) => (
+            <div
+              key={`${idx}-${src.slice(-12)}`}
+              className="relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group"
+            >
+              <img src={src} alt={`Galería ${idx + 1}`} className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => onChange(images.filter((_, i) => i !== idx))}
+                className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/75 text-white hover:bg-red-600 transition-colors"
+                aria-label="Eliminar foto"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* --------------------- Constructor de Horarios --------------------- */
+export function ScheduleBuilder({
+  schedules,
+  onChange,
+}: {
+  schedules: ScheduleBlock[];
+  onChange: (next: ScheduleBlock[]) => void;
+}) {
+  const toggleDay = (blockId: string, day: DayKey) => {
+    onChange(
+      schedules.map((sch) => {
+        if (sch.id !== blockId) return sch;
+        const exists = sch.days.includes(day);
+        return {
+          ...sch,
+          days: exists ? sch.days.filter((d) => d !== day) : [...sch.days, day],
+        };
+      })
+    );
+  };
+
+  const updateTime = (blockId: string, field: 'from' | 'to', value: string) => {
+    onChange(
+      schedules.map((sch) => (sch.id === blockId ? { ...sch, [field]: value } : sch))
+    );
+  };
+
+  const addBlock = () => {
+    onChange([
+      ...schedules,
+      { id: generateId('sch'), days: ['S'], from: '09:00', to: '13:00' },
+    ]);
+  };
+
+  const removeBlock = (blockId: string) => {
+    onChange(schedules.filter((s) => s.id !== blockId));
+  };
+
+  return (
+    <div className="space-y-3">
+      {schedules.map((sch, idx) => (
+        <div
+          key={sch.id}
+          className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-700">
+              Horario {idx + 1}
+            </span>
+            {schedules.length > 1 && (
+              <button
+                type="button"
+                onClick={() => removeBlock(sch.id)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Quitar</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {DAY_OPTIONS.map((d) => {
+              const active = sch.days.includes(d.key);
+              return (
+                <button
+                  key={d.key}
+                  type="button"
+                  onClick={() => toggleDay(sch.id, d.key)}
+                  title={d.label}
+                  className={`w-9 h-9 rounded-lg text-xs font-bold transition-colors border ${
+                    active
+                      ? 'bg-[#2042a3] border-[#2042a3] text-white'
+                      : 'bg-white border-slate-300 text-slate-700 hover:border-[#2042a3]'
+                  }`}
+                >
+                  {d.key === 'X' ? 'M' : d.key}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Desde
+              </label>
+              <input
+                type="time"
+                value={sch.from}
+                onChange={(e) => updateTime(sch.id, 'from', e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Hasta
+              </label>
+              <input
+                type="time"
+                value={sch.to}
+                onChange={(e) => updateTime(sch.id, 'to', e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+      ))}
+
+      <button
+        type="button"
+        onClick={addBlock}
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2042a3] hover:underline"
+      >
+        <Plus className="w-4 h-4" />
+        <span>Agregar otro horario</span>
+      </button>
+    </div>
+  );
+}
+
+/* --------------------- Medios de pago --------------------- */
+export function PaymentMethodsField({
+  selected,
+  onChange,
+}: {
+  selected: PaymentMethod[];
+  onChange: (next: PaymentMethod[]) => void;
+}) {
+  const toggle = (method: PaymentMethod) => {
+    if (selected.includes(method)) {
+      onChange(selected.filter((m) => m !== method));
+    } else {
+      onChange([...selected, method]);
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {PAYMENT_METHODS_LIST.map((method) => {
+        const checked = selected.includes(method);
+        return (
+          <label
+            key={method}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border text-sm cursor-pointer transition-colors ${
+              checked
+                ? 'bg-[#eef2fc] border-[#2042a3] text-[#2042a3] font-semibold'
+                : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={checked}
+              onChange={() => toggle(method)}
+              className="w-4 h-4 accent-[#2042a3] rounded shrink-0"
+            />
+            <span className="leading-snug">{method}</span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/* --------------------- Política de presupuesto --------------------- */
+export function BudgetPolicySelect({
+  value,
+  onChange,
+}: {
+  value: BudgetPolicy;
+  onChange: (next: BudgetPolicy) => void;
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value as BudgetPolicy)}
+      className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#2042a3] focus:outline-none"
+    >
+      {BUDGET_POLICIES_LIST.map((pol) => (
+        <option key={pol} value={pol}>
+          {pol}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/* --------------------- Toggle Switch reutilizable --------------------- */
+export function ToggleSwitch({
+  checked,
+  onChange,
+  label,
+  description,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+  description: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+      <div>
+        <p className="text-sm font-bold text-slate-900">{label}</p>
+        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{description}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+          checked ? 'bg-[#2042a3]' : 'bg-slate-300'
+        }`}
+      >
+        <span
+          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-6' : 'translate-x-1'
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
