@@ -281,7 +281,7 @@ export function HomeView() {
                 Somos el punto de encuentro de oficios y servicios de toda la región
               </p>
               <h1
-                className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-[#2042a3] dark:text-blue-400 leading-[1.08] tracking-tight mb-5"
+                className="text-3xl sm:text-4xl lg:text-[46px] font-black text-[#2042a3] dark:text-blue-400 leading-[1.08] tracking-tight mb-5"
                 style={{ textWrap: 'balance' }}
               >
                 TODOS LOS SERVICIOS, CERCA TUYO
