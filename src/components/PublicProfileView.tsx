@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   MapPin,
@@ -13,6 +13,9 @@ import {
   ShieldCheck,
   X,
   Building2,
+  KeyRound,
+  Lock,
+  CheckCircle2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -22,6 +25,8 @@ import {
   formatWhatsappDisplay,
   getAverageRating,
   getInitials,
+  isValidReviewKeyword,
+  reviewKeywordMatches,
 } from '../utils/format';
 
 export function PublicProfileView({ professionalId }: { professionalId: string }) {
@@ -33,6 +38,15 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
   const [zone, setZone] = useState('');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [keywordInput, setKeywordInput] = useState('');
+  const [keywordError, setKeywordError] = useState('');
+  const [isReviewUnlocked, setIsReviewUnlocked] = useState(false);
+
+  useEffect(() => {
+    setKeywordInput('');
+    setKeywordError('');
+    setIsReviewUnlocked(false);
+  }, [pro?.id, pro?.reviewKeyword]);
 
   if (!pro) {
     return (
@@ -59,8 +73,37 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
   const rawWhatsapp = pro.whatsapp || pro.phone;
   const displayWhatsapp = formatWhatsappDisplay(rawWhatsapp);
 
+  const configuredKeyword = (pro.reviewKeyword || '').trim();
+  const hasConfiguredKeyword = configuredKeyword.length > 0;
+
+  const handleUnlockReviews = (e: React.FormEvent) => {
+    e.preventDefault();
+    const entered = keywordInput.trim();
+    if (!entered) {
+      setKeywordError('Ingresá la palabra clave que te dio el profesional.');
+      return;
+    }
+    if (!isValidReviewKeyword(entered)) {
+      setKeywordError('La palabra clave solo admite letras y números (sin símbolos ni espacios).');
+      return;
+    }
+    if (!reviewKeywordMatches(configuredKeyword, entered)) {
+      setKeywordError(
+        `Esa palabra clave no coincide. Revisala o pedísela nuevamente a ${pro.firstName}.`
+      );
+      return;
+    }
+    setKeywordError('');
+    setIsReviewUnlocked(true);
+  };
+
   const handleReviewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasConfiguredKeyword || !isReviewUnlocked || !reviewKeywordMatches(configuredKeyword, keywordInput)) {
+      setIsReviewUnlocked(false);
+      setKeywordError('Validá nuevamente la palabra clave antes de publicar.');
+      return;
+    }
     if (!authorName.trim() || !comment.trim()) return;
     addReview(pro.id, {
       authorName: authorName.trim(),
@@ -71,6 +114,9 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
     setAuthorName('');
     setComment('');
     setRating(5);
+    setKeywordInput('');
+    setKeywordError('');
+    setIsReviewUnlocked(false);
   };
 
   return (
@@ -265,72 +311,177 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
               )}
             </div>
 
-            {/* Formulario para calificar */}
-            <form
-              onSubmit={handleReviewSubmit}
-              className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-8 space-y-4"
-            >
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Dejar una calificación</h3>
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setRating(star)}
-                    className="p-1 rounded hover:scale-110 transition-transform"
-                    aria-label={`${star} estrellas`}
-                  >
-                    <Star
-                      className={`w-6 h-6 ${
-                        star <= rating
-                          ? 'text-amber-500 fill-amber-500'
-                          : 'text-slate-300 dark:text-slate-600'
-                      }`}
-                    />
-                  </button>
-                ))}
-                <span className="ml-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  {rating} de 5
-                </span>
+            {/* Área protegida por palabra clave para calificar */}
+            {!hasConfiguredKeyword ? (
+              <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-8 flex items-start gap-3">
+                <Lock className="w-5 h-5 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Calificaciones temporalmente deshabilitadas
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Para proteger la reputación de los profesionales frente a reseñas falsas,{' '}
+                    {pro.firstName} debe configurar una palabra clave en su perfil antes de
+                    recibir nuevas calificaciones.
+                  </p>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => navigate({ page: 'dashboard' })}
+                      className="inline-flex text-xs font-bold text-[#2042a3] dark:text-blue-400 hover:underline pt-1"
+                    >
+                      Configurar mi palabra clave en mi panel →
+                    </button>
+                  )}
+                </div>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <input
-                  required
-                  type="text"
-                  value={authorName}
-                  onChange={(e) => setAuthorName(e.target.value)}
-                  placeholder="Tu nombre *"
-                  className="px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                />
-                <select
-                  value={zone}
-                  onChange={(e) => setZone(e.target.value)}
-                  className="px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                >
-                  <option value="">Ciudad (opcional)</option>
-                  {cities.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <textarea
-                required
-                rows={3}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder="Contanos brevemente cómo fue la puntualidad, prolijidad y trato..."
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="px-5 py-2.5 text-sm font-semibold text-white bg-[#2042a3] rounded-lg hover:bg-[#17317c] transition-colors"
+            ) : !isReviewUnlocked ? (
+              <form
+                onSubmit={handleUnlockReviews}
+                className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-8 space-y-3.5"
               >
-                Publicar reseña
-              </button>
-            </form>
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#eef2fc] dark:bg-slate-700 text-[#2042a3] dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <KeyRound className="w-4.5 h-4.5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      Dejar una calificación
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                      Para evitar reseñas falsas, ingresá la palabra clave que te entregó{' '}
+                      {pro.firstName} al finalizar el trabajo. Funciona igual en mayúsculas o
+                      minúsculas (solo letras y números, sin símbolos).
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    type="text"
+                    value={keywordInput}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setKeywordInput(next);
+                      if (next.trim() && !isValidReviewKeyword(next)) {
+                        setKeywordError(
+                          'Solo se permiten letras y números (sin símbolos ni espacios).'
+                        );
+                      } else {
+                        setKeywordError('');
+                      }
+                    }}
+                    placeholder="Palabra clave del profesional"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className={`flex-1 px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border text-slate-900 dark:text-white text-sm focus:outline-none ${
+                      keywordError
+                        ? 'border-red-500 focus:border-red-500'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-[#2042a3]'
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 text-sm font-semibold text-white bg-[#2042a3] rounded-lg hover:bg-[#17317c] transition-colors whitespace-nowrap"
+                  >
+                    Validar y calificar
+                  </button>
+                </div>
+
+                {keywordError && (
+                  <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+                    {keywordError}
+                  </p>
+                )}
+              </form>
+            ) : (
+              <form
+                onSubmit={handleReviewSubmit}
+                className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-5 mb-8 space-y-4 animate-fade-in"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Dejar una calificación
+                  </h3>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Palabra clave verificada</span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      className="p-1 rounded hover:scale-110 transition-transform"
+                      aria-label={`${star} estrellas`}
+                    >
+                      <Star
+                        className={`w-6 h-6 ${
+                          star <= rating
+                            ? 'text-amber-500 fill-amber-500'
+                            : 'text-slate-300 dark:text-slate-600'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    {rating} de 5
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <input
+                    required
+                    type="text"
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    placeholder="Tu nombre *"
+                    className="px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                  <select
+                    value={zone}
+                    onChange={(e) => setZone(e.target.value)}
+                    className="px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  >
+                    <option value="">Ciudad (opcional)</option>
+                    {cities.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <textarea
+                  required
+                  rows={3}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Contanos brevemente cómo fue la puntualidad, prolijidad y trato..."
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 text-sm font-semibold text-white bg-[#2042a3] rounded-lg hover:bg-[#17317c] transition-colors"
+                  >
+                    Publicar reseña
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsReviewUnlocked(false);
+                      setKeywordInput('');
+                      setKeywordError('');
+                    }}
+                    className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
 
             {/* Lista de reseñas */}
             {pro.reviews.length === 0 ? (

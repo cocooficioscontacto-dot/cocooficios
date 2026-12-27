@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { MessageCircle, ArrowRight, ArrowLeft, Check } from 'lucide-react';
+import { MessageCircle, ArrowRight, ArrowLeft, Check, KeyRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PaymentMethod } from '../types';
-import { buildWhatsappUrl } from '../utils/format';
+import { buildWhatsappUrl, isValidReviewKeyword } from '../utils/format';
 import {
   ZonesMultiSelect,
   CategoriesCheckboxSelector,
@@ -56,6 +56,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   const [service24h, setService24h] = useState(currentProfessional?.service24h || false);
   const [instagram, setInstagram] = useState(currentProfessional?.instagram || '');
   const [facebook, setFacebook] = useState(currentProfessional?.facebook || '');
+  const [reviewKeyword, setReviewKeyword] = useState(currentProfessional?.reviewKeyword || '');
 
   if (!currentProfessional) {
     return (
@@ -90,6 +91,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
       service24h,
       instagram: instagram.trim(),
       facebook: facebook.trim(),
+      reviewKeyword: reviewKeyword.trim(),
       ...(markComplete ? { onboardingCompleted: true } : {}),
     });
   };
@@ -118,8 +120,40 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const trimmedKeyword = reviewKeyword.trim();
+  const isKeywordInvalid = trimmedKeyword.length > 0 && !isValidReviewKeyword(trimmedKeyword);
+
   const handleFinish = (skipNote = false) => {
-    persistDraft(true);
+    if (!skipNote && isKeywordInvalid) {
+      showToast(
+        'La palabra clave para reseñas solo admite letras y números (sin símbolos ni espacios).',
+        'error'
+      );
+      return;
+    }
+    if (skipNote && isKeywordInvalid) {
+      updateProfessional(currentProfessional.id, {
+        whatsapp: whatsapp.trim(),
+        workingZones,
+        baseCity: workingZones[0] || currentProfessional.baseCity,
+        categories,
+        businessName: businessName.trim() || `${currentProfessional.firstName} ${currentProfessional.lastName}`,
+        bio: bio.slice(0, 1500),
+        profileImage,
+        gallery,
+        address: address.trim(),
+        schedules,
+        paymentMethods,
+        budgetPolicy,
+        issuesInvoice,
+        service24h,
+        instagram: instagram.trim(),
+        facebook: facebook.trim(),
+        onboardingCompleted: true,
+      });
+    } else {
+      persistDraft(true);
+    }
     showToast(
       skipNote
         ? 'Perfil guardado. Podés completar el resto cuando quieras desde tu Dashboard.'
@@ -386,6 +420,40 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                     className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div className="rounded-xl bg-[#eef2fc]/70 dark:bg-slate-800/70 border border-[#2042a3]/20 dark:border-blue-500/30 p-4 space-y-2.5">
+                <label
+                  htmlFor="onboarding-review-keyword"
+                  className="flex items-center gap-2 text-sm font-bold text-[#2042a3] dark:text-blue-300"
+                >
+                  <KeyRound className="w-4 h-4" />
+                  <span>Palabra clave para habilitar reseñas (opcional)</span>
+                </label>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Definí una palabra clave con letras y números (sin símbolos) para dársela solo
+                  a clientes reales cuando termines un trabajo. Funciona igual en mayúsculas o
+                  minúsculas y podés cambiarla luego en tu panel.
+                </p>
+                <input
+                  id="onboarding-review-keyword"
+                  type="text"
+                  value={reviewKeyword}
+                  onChange={(e) => setReviewKeyword(e.target.value)}
+                  placeholder="Ej: OBRA2026"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={`w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 border text-slate-900 dark:text-white text-sm font-semibold focus:outline-none ${
+                    isKeywordInvalid
+                      ? 'border-red-500 focus:border-red-500'
+                      : 'border-slate-300 dark:border-slate-600 focus:border-[#2042a3]'
+                  }`}
+                />
+                {isKeywordInvalid && (
+                  <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+                    Solo se permiten letras y números (sin símbolos ni espacios).
+                  </p>
+                )}
               </div>
 
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">

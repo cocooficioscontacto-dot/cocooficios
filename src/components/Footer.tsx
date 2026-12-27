@@ -14,7 +14,7 @@ export function Footer() {
             <button
               type="button"
               onClick={() => navigate({ page: 'home' })}
-              className="rounded-md"
+              className="rounded-md text-left"
             >
               <BrandLogo size="sm" />
             </button>

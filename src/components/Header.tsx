@@ -36,20 +36,20 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0b1120]/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4 sm:gap-6">
-        {/* Izquierda: Logotipo COCO-OFICIOS */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[72px] sm:h-[82px] py-2 sm:py-0 flex items-center justify-between gap-3 sm:gap-6">
+        {/* Izquierda: Logotipo COCO OFICIOS */}
         <button
           type="button"
           onClick={() => handleNav(() => navigate({ page: 'home' }))}
-          className="focus-visible:outline-[#2042a3] rounded-md shrink-0"
-          aria-label="Ir al inicio de COCO-OFICIOS"
+          className="focus-visible:outline-[#2042a3] rounded-md min-w-0 text-left"
+          aria-label="Ir al inicio de COCO OFICIOS"
         >
           <BrandLogo />
         </button>
 
         {/* Derecha: Navegación escritorio */}
         {!isLoggedIn ? (
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden lg:flex items-center gap-6 shrink-0">
             <nav className="flex items-center gap-6 text-sm font-medium text-slate-700 dark:text-slate-200">
               <button
                 type="button"
@@ -93,7 +93,7 @@ export function Header() {
             </button>
           </div>
         ) : (
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden lg:flex items-center gap-6 shrink-0">
             <nav className="flex items-center gap-6 text-sm font-medium text-slate-700 dark:text-slate-200">
               <button
                 type="button"
@@ -175,8 +175,8 @@ export function Header() {
           </div>
         )}
 
-        {/* Controles móviles: Luna/Sol + Menú */}
-        <div className="md:hidden flex items-center gap-2">
+        {/* Controles móviles/tablet: Luna/Sol + Menú */}
+        <div className="lg:hidden flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={toggleDarkMode}
@@ -198,7 +198,7 @@ export function Header() {
 
       {/* Menú móvil desplegable */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1120] px-4 py-4 space-y-2 animate-fade-in">
+        <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1120] px-4 py-4 space-y-2 animate-fade-in">
           {!isLoggedIn ? (
             <>
               <button

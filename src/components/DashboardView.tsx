@@ -12,9 +12,15 @@ import {
   X,
   Eye,
   EyeOff,
+  KeyRound,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { buildWhatsappUrl, formatARS, formatDateES } from '../utils/format';
+import {
+  buildWhatsappUrl,
+  formatARS,
+  formatDateES,
+  isValidReviewKeyword,
+} from '../utils/format';
 import {
   ZonesMultiSelect,
   CategoriesCheckboxSelector,
@@ -56,6 +62,8 @@ export function DashboardView() {
   const [gallery, setGallery] = useState<string[]>([]);
   const [instagram, setInstagram] = useState('');
   const [facebook, setFacebook] = useState('');
+  const [reviewKeyword, setReviewKeyword] = useState('');
+  const [showKeyword, setShowKeyword] = useState(false);
 
   // Datos personales modal
   const [showPersonalModal, setShowPersonalModal] = useState(false);
@@ -67,7 +75,7 @@ export function DashboardView() {
 
   // Confirmación eliminar cuenta
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [copiedField, setCopiedField] = useState<'cbu' | 'alias' | null>(null);
+  const [copiedField, setCopiedField] = useState<'cbu' | 'alias' | 'keyword' | null>(null);
 
   const syncFormFromProfessional = () => {
     if (!currentProfessional) return;
@@ -86,6 +94,7 @@ export function DashboardView() {
     setGallery(currentProfessional.gallery);
     setInstagram(currentProfessional.instagram);
     setFacebook(currentProfessional.facebook);
+    setReviewKeyword(currentProfessional.reviewKeyword || '');
 
     setPFirstName(currentProfessional.firstName);
     setPLastName(currentProfessional.lastName);
@@ -118,15 +127,29 @@ export function DashboardView() {
 
   const unreadMessages = currentProfessional.adminMessages.filter((m) => !m.read);
 
-  const handleCopy = (value: string, field: 'cbu' | 'alias') => {
+  const handleCopy = (value: string, field: 'cbu' | 'alias' | 'keyword') => {
     navigator.clipboard?.writeText(value).catch(() => {});
     setCopiedField(field);
-    showToast(`${field.toUpperCase()} copiado al portapapeles.`);
+    showToast(
+      field === 'keyword'
+        ? 'Palabra clave copiada al portapapeles.'
+        : `${field.toUpperCase()} copiado al portapapeles.`
+    );
     window.setTimeout(() => setCopiedField(null), 1800);
   };
 
+  const trimmedKeyword = reviewKeyword.trim();
+  const isKeywordInvalid = trimmedKeyword.length > 0 && !isValidReviewKeyword(trimmedKeyword);
+
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isKeywordInvalid) {
+      showToast(
+        'La palabra clave para reseñas solo puede contener letras y números (sin símbolos ni espacios).',
+        'error'
+      );
+      return;
+    }
     updateProfessional(currentProfessional.id, {
       businessName: businessName.trim() || `${currentProfessional.firstName} ${currentProfessional.lastName}`,
       whatsapp: whatsapp.trim(),
@@ -144,6 +167,7 @@ export function DashboardView() {
       gallery,
       instagram: instagram.trim(),
       facebook: facebook.trim(),
+      reviewKeyword: trimmedKeyword,
       onboardingCompleted: true,
     });
     showToast('Tu perfil fue guardado correctamente.');
@@ -568,6 +592,88 @@ export function DashboardView() {
                   className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
+            </div>
+
+            {/* Palabra clave para habilitar reseñas */}
+            <div className="rounded-xl bg-[#eef2fc]/70 dark:bg-slate-800/70 border border-[#2042a3]/20 dark:border-blue-500/30 p-5 space-y-3">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#2042a3] text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <KeyRound className="w-4.5 h-4.5" />
+                </div>
+                <div className="min-w-0">
+                  <label
+                    htmlFor="dashboard-review-keyword"
+                    className="block text-sm font-bold text-[#2042a3] dark:text-blue-300"
+                  >
+                    Palabra clave para habilitar reseñas
+                  </label>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                    Para evitar reseñas falsas o de la competencia, las calificaciones en tu perfil
+                    solo se habilitan cuando el cliente ingresa esta palabra clave. Pasásela al
+                    finalizar cada trabajo; podés cambiarla cuando quieras.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    id="dashboard-review-keyword"
+                    type={showKeyword ? 'text' : 'password'}
+                    value={reviewKeyword}
+                    onChange={(e) => setReviewKeyword(e.target.value)}
+                    placeholder="Ej: OBRA2026 o Juan123"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className={`w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-white dark:bg-slate-900 border text-slate-900 dark:text-white text-sm font-semibold focus:outline-none ${
+                      isKeywordInvalid
+                        ? 'border-red-500 focus:border-red-500'
+                        : 'border-slate-300 dark:border-slate-600 focus:border-[#2042a3]'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                    aria-label={showKeyword ? 'Ocultar palabra clave' : 'Mostrar palabra clave'}
+                    title={showKeyword ? 'Ocultar' : 'Mostrar'}
+                  >
+                    {showKeyword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  disabled={!trimmedKeyword || isKeywordInvalid}
+                  onClick={() => handleCopy(trimmedKeyword, 'keyword')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-[#2042a3] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0 transition-colors"
+                >
+                  {copiedField === 'keyword' ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Copiada</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" />
+                      <span>Copiar</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {isKeywordInvalid ? (
+                <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+                  Solo se permiten letras y números (sin símbolos ni espacios).
+                </p>
+              ) : trimmedKeyword ? (
+                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  Reseñas habilitadas con palabra clave · Válida en mayúsculas o minúsculas.
+                </p>
+              ) : (
+                <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                  Mientras esté vacía, nadie podrá dejar reseñas en tu perfil público.
+                </p>
+              )}
             </div>
 
             <div className="pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-3">

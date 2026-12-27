@@ -109,6 +109,23 @@ export function generateId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+// Solo letras (incluye ñ y tildes) y números; sin símbolos ni espacios.
+export const REVIEW_KEYWORD_REGEX = /^[a-zA-ZñÑáéíóúÁÉÍÓÚüÜ0-9]+$/;
+
+export function isValidReviewKeyword(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  return REVIEW_KEYWORD_REGEX.test(trimmed);
+}
+
+export function reviewKeywordMatches(stored: string | undefined, entered: string): boolean {
+  const expected = (stored || '').trim();
+  const candidate = entered.trim();
+  if (!expected || !candidate) return false;
+  if (!REVIEW_KEYWORD_REGEX.test(candidate)) return false;
+  return expected.toLocaleLowerCase('es') === candidate.toLocaleLowerCase('es');
+}
+
 /**
  * Lee una imagen seleccionada por el usuario (máx 5MB), y la optimiza a un Data URL
  * compacto para poder guardarla de forma segura en localStorage sin superar la cuota.

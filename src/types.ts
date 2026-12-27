@@ -70,6 +70,7 @@ export interface Professional {
   tags: string[]; // ej: Destacado, Verificado, Promo Mes Gratis, Recomendado
   adminMessages: AdminMessage[];
   reviews: Review[];
+  reviewKeyword?: string; // Palabra clave (solo letras y números) para habilitar reseñas
   registeredAt: string;
   onboardingCompleted: boolean;
   alertsEnabled: boolean;
