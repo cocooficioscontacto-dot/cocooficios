@@ -76,7 +76,7 @@ export function VerifiedPremiumBadge({
       className={`inline-flex items-center gap-1.5 font-extrabold text-[#2042a3] dark:text-blue-400 ${
         size === 'md' ? 'text-sm' : 'text-xs'
       } ${className}`}
-      title="Cuenta al día y Certificado de Antecedentes Penales (CAP) aprobado por COCO-OFICIOS"
+      title="Este profesional es confiable"
     >
       <VerifiedSealIcon className={size === 'md' ? 'w-5 h-5' : 'w-4.5 h-4.5'} />
       <span>Verificado Premium</span>
