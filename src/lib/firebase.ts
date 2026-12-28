@@ -63,6 +63,20 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+export function isQuotaExceededError(error: unknown): boolean {
+  if (!error) return false;
+  if (typeof error === 'object' && 'code' in error && (error as { code?: unknown }).code === 'resource-exhausted') {
+    return true;
+  }
+  const msg = error instanceof Error ? error.message : String(error);
+  return (
+    msg.includes('Quota limit exceeded') ||
+    msg.includes('Quota exceeded') ||
+    msg.includes('resource-exhausted') ||
+    msg.includes('Free daily')
+  );
+}
+
 export async function testConnection(): Promise<void> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -49,11 +49,73 @@ import {
   db,
   googleProvider,
   handleFirestoreError,
+  isQuotaExceededError,
   OperationType,
   PRIMARY_ADMIN_EMAIL,
 } from '../lib/firebase';
 
 const THEME_STORAGE_KEY = 'coco_oficios_theme_v1';
+const PUBLIC_CATALOG_CACHE_KEY = 'coco_public_catalog_cache_v1';
+const PUBLIC_CATALOG_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
+
+interface PublicCatalogCache {
+  savedAt: number;
+  seeded: boolean;
+  categories: Category[];
+  cities: City[];
+  partnerBusinesses: PartnerBusiness[];
+  subscriptionConfig: SubscriptionConfig;
+  professionals: Professional[];
+}
+
+function readPublicCatalogCache(): PublicCatalogCache | null {
+  try {
+    const raw = localStorage.getItem(PUBLIC_CATALOG_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PublicCatalogCache;
+    if (!parsed || typeof parsed.savedAt !== 'number') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function stripPrivateProFields(pro: Professional): Professional {
+  return {
+    ...pro,
+    email: '',
+    phone: '',
+    adminMessages: [],
+    reviewKeyword: undefined,
+    capDocument: undefined,
+    capReviewNote: undefined,
+  };
+}
+
+function writePublicCatalogCache(payload: Omit<PublicCatalogCache, 'savedAt'>): void {
+  try {
+    const entry: PublicCatalogCache = {
+      savedAt: Date.now(),
+      seeded: payload.seeded,
+      categories: payload.categories,
+      cities: payload.cities,
+      partnerBusinesses: payload.partnerBusinesses,
+      subscriptionConfig: payload.subscriptionConfig,
+      professionals: payload.professionals.filter((p) => p.visible).map(stripPrivateProFields),
+    };
+    localStorage.setItem(PUBLIC_CATALOG_CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    // ignore storage quota errors when images are large
+  }
+}
+
+function clearPublicCatalogCache(): void {
+  try {
+    localStorage.removeItem(PUBLIC_CATALOG_CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 function sortCategoriesAlpha(list: Category[]): Category[] {
   return [...list].sort((a, b) =>
@@ -145,6 +207,7 @@ interface AppContextValue {
   isLoadingData: boolean;
   isSeeding: boolean;
   isDatabaseSeeded: boolean;
+  isQuotaExceeded: boolean;
   authReady: boolean;
   authUser: User | null;
 
@@ -233,24 +296,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [searchCity, setSearchCity] = useState('');
   const [shouldScrollToResults, setShouldScrollToResults] = useState(false);
 
-  const [isLoadingData, setIsLoadingData] = useState(true);
+  const initialCacheRef = useRef<PublicCatalogCache | null>(readPublicCatalogCache());
+  const publicCatalogInFlightRef = useRef<Promise<void> | null>(null);
+  const adminLoadInFlightRef = useRef<Promise<Professional[]> | null>(null);
+  const adminLoadedUidRef = useRef<string | null>(null);
+  const quotaToastShownRef = useRef(false);
+  const hasCloudDataRef = useRef(false);
+
+  const [isLoadingData, setIsLoadingData] = useState(() => !initialCacheRef.current);
   const [isSeeding, setIsSeeding] = useState(false);
-  const [isDatabaseSeeded, setIsDatabaseSeeded] = useState(true);
+  const [isDatabaseSeeded, setIsDatabaseSeeded] = useState(() =>
+    initialCacheRef.current ? initialCacheRef.current.seeded : true
+  );
+  const [isQuotaExceeded, setIsQuotaExceeded] = useState(false);
 
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
 
-  const [professionals, setProfessionals] = useState<Professional[]>([]);
-  const [categories, setCategories] = useState<Category[]>(() =>
-    sortCategoriesAlpha(INITIAL_CATEGORIES)
+  const [professionals, setProfessionals] = useState<Professional[]>(
+    () => initialCacheRef.current?.professionals ?? []
   );
-  const [cities, setCities] = useState<City[]>(INITIAL_CITIES);
+  const [categories, setCategories] = useState<Category[]>(() =>
+    initialCacheRef.current?.categories?.length
+      ? sortCategoriesAlpha(initialCacheRef.current.categories)
+      : sortCategoriesAlpha(INITIAL_CATEGORIES)
+  );
+  const [cities, setCities] = useState<City[]>(() =>
+    initialCacheRef.current?.cities?.length ? initialCacheRef.current.cities : INITIAL_CITIES
+  );
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
-  const [partnerBusinesses, setPartnerBusinesses] = useState<PartnerBusiness[]>(
-    INITIAL_PARTNER_BUSINESSES
+  const [partnerBusinesses, setPartnerBusinesses] = useState<PartnerBusiness[]>(() =>
+    initialCacheRef.current?.partnerBusinesses?.length
+      ? initialCacheRef.current.partnerBusinesses
+      : INITIAL_PARTNER_BUSINESSES
   );
   const [subscriptionConfig, setSubscriptionConfig] = useState<SubscriptionConfig>(
-    DEFAULT_SUBSCRIPTION_CONFIG
+    () => initialCacheRef.current?.subscriptionConfig ?? DEFAULT_SUBSCRIPTION_CONFIG
   );
   const [zoneSuggestions, setZoneSuggestions] = useState<ZoneSuggestion[]>([]);
 
@@ -327,127 +408,196 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setShouldScrollToResults(false);
   }, []);
 
-  // ── Carga pública inicial desde Cloud Firestore ────────────────────────
-  const loadPublicCatalog = useCallback(async () => {
-    setIsLoadingData(true);
-    try {
-      const [catSnap, citySnap, bizSnap, subSnap, proSnap, seedSnap] = await Promise.all([
-        getDocs(query(collection(db, 'categories'), limit(100))),
-        getDocs(query(collection(db, 'cities'), limit(150))),
-        getDocs(query(collection(db, 'partnerBusinesses'), limit(100))),
-        getDoc(doc(db, 'settings', 'subscription')),
-        getDocs(query(collection(db, 'professionals'), where('visible', '==', true), limit(100))),
-        getDoc(doc(db, 'meta', 'seedStatus')),
-      ]);
+  const notifyQuotaExceeded = useCallback(() => {
+    setIsQuotaExceeded(true);
+    if (quotaToastShownRef.current) return;
+    quotaToastShownRef.current = true;
+    showToast(
+      'Tus datos están seguros en la nube. Se alcanzó el límite diario gratuito de lecturas; se muestran datos temporales hasta el reinicio diario.',
+      'info'
+    );
+  }, [showToast]);
 
-      const seeded = seedSnap.exists() && Boolean(seedSnap.data()?.seeded);
-      setIsDatabaseSeeded(
-        seeded || !catSnap.empty || !citySnap.empty || !bizSnap.empty || !proSnap.empty
-      );
+  // ── Carga pública inicial desde Cloud Firestore (con caché local TTL) ──
+  const loadPublicCatalog = useCallback(
+    async (options?: { force?: boolean }) => {
+      const cached = readPublicCatalogCache();
+      const cacheIsFresh =
+        !options?.force &&
+        cached !== null &&
+        Date.now() - cached.savedAt < PUBLIC_CATALOG_CACHE_TTL_MS;
 
-      if (!catSnap.empty) {
-        setCategories(
-          sortCategoriesAlpha(
-            catSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Category, 'id'>) }))
-          )
-        );
-      } else if (!seeded) {
-        setCategories(sortCategoriesAlpha(INITIAL_CATEGORIES));
-      } else {
-        setCategories([]);
+      if (cacheIsFresh) {
+        setIsLoadingData(false);
+        return;
       }
 
-      if (!citySnap.empty) {
-        setCities(citySnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<City, 'id'>) })));
-      } else if (!seeded) {
-        setCities(INITIAL_CITIES);
-      } else {
-        setCities([]);
+      if (publicCatalogInFlightRef.current) {
+        return publicCatalogInFlightRef.current;
       }
 
-      if (!bizSnap.empty) {
-        setPartnerBusinesses(
-          bizSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartnerBusiness, 'id'>) }))
-        );
-      } else if (!seeded) {
-        setPartnerBusinesses(INITIAL_PARTNER_BUSINESSES);
-      } else {
-        setPartnerBusinesses([]);
+      if (!cached) {
+        setIsLoadingData(true);
       }
 
-      if (subSnap.exists()) {
-        setSubscriptionConfig(subSnap.data() as SubscriptionConfig);
-      } else {
-        setSubscriptionConfig(DEFAULT_SUBSCRIPTION_CONFIG);
-      }
+      const task = (async () => {
+        try {
+          const [catSnap, citySnap, bizSnap, subSnap, proSnap] = await Promise.all([
+            getDocs(query(collection(db, 'categories'), limit(100))),
+            getDocs(query(collection(db, 'cities'), limit(150))),
+            getDocs(query(collection(db, 'partnerBusinesses'), limit(100))),
+            getDoc(doc(db, 'settings', 'subscription')),
+            getDocs(query(collection(db, 'professionals'), where('visible', '==', true), limit(100))),
+          ]);
 
-      if (!proSnap.empty) {
-        const list: Professional[] = proSnap.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            ownerUid: data.ownerUid || '',
-            email: '',
-            firstName: data.firstName || '',
-            lastName: data.lastName || '',
-            phone: '',
-            whatsapp: data.whatsapp || '',
-            businessName: data.businessName || '',
-            bio: data.bio || '',
-            baseCity: data.baseCity || '',
-            workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
-            categories: Array.isArray(data.categories) ? data.categories : [],
-            profileImage: data.profileImage,
-            gallery: Array.isArray(data.gallery) ? data.gallery : [],
-            address: data.address || '',
-            schedules: Array.isArray(data.schedules) ? data.schedules : [],
-            paymentMethods: Array.isArray(data.paymentMethods) ? data.paymentMethods : [],
-            budgetPolicy: data.budgetPolicy || 'Presupuesto sin cargo',
-            issuesInvoice: Boolean(data.issuesInvoice),
-            service24h: Boolean(data.service24h),
-            instagram: data.instagram || '',
-            facebook: data.facebook || '',
-            visible: Boolean(data.visible),
-            subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
-            tags: Array.isArray(data.tags) ? data.tags : [],
-            adminMessages: [],
-            reviews: [],
-            reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
-            reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
-            reviewsLoaded: false,
-            reviewKeywordHash: data.reviewKeywordHash || '',
-            reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
-            hasCapDocument: Boolean(data.hasCapDocument),
-            capUploadedAt: data.capUploadedAt,
-            registeredAt: data.registeredAt || '',
-            onboardingCompleted: Boolean(data.onboardingCompleted),
-            alertsEnabled: Boolean(data.alertsEnabled),
-            verificationStatus: data.verificationStatus || 'Pendiente',
-          };
-        });
-        setProfessionals(list);
-      } else {
-        setProfessionals([]);
-      }
-    } catch (error) {
-      console.error('Error cargando catálogo público:', error);
-    } finally {
-      setIsLoadingData(false);
-    }
-  }, []);
+          const hasAnyData =
+            !catSnap.empty || !citySnap.empty || !bizSnap.empty || !proSnap.empty;
+
+          let seeded = hasAnyData;
+          if (!hasAnyData) {
+            const seedSnap = await getDoc(doc(db, 'meta', 'seedStatus'));
+            seeded = seedSnap.exists() && Boolean(seedSnap.data()?.seeded);
+          }
+
+          setIsDatabaseSeeded(seeded);
+
+          const nextCategories = !catSnap.empty
+            ? sortCategoriesAlpha(
+                catSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Category, 'id'>) }))
+              )
+            : !seeded
+              ? sortCategoriesAlpha(INITIAL_CATEGORIES)
+              : [];
+
+          const nextCities = !citySnap.empty
+            ? citySnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<City, 'id'>) }))
+            : !seeded
+              ? INITIAL_CITIES
+              : [];
+
+          const nextBusinesses = !bizSnap.empty
+            ? bizSnap.docs.map((d) => ({
+                id: d.id,
+                ...(d.data() as Omit<PartnerBusiness, 'id'>),
+              }))
+            : !seeded
+              ? INITIAL_PARTNER_BUSINESSES
+              : [];
+
+          const nextSubConfig = subSnap.exists()
+            ? (subSnap.data() as SubscriptionConfig)
+            : DEFAULT_SUBSCRIPTION_CONFIG;
+
+          const nextProfessionals: Professional[] = !proSnap.empty
+            ? proSnap.docs.map((d) => {
+                const data = d.data();
+                return {
+                  id: d.id,
+                  ownerUid: data.ownerUid || '',
+                  email: '',
+                  firstName: data.firstName || '',
+                  lastName: data.lastName || '',
+                  phone: '',
+                  whatsapp: data.whatsapp || '',
+                  businessName: data.businessName || '',
+                  bio: data.bio || '',
+                  baseCity: data.baseCity || '',
+                  workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
+                  categories: Array.isArray(data.categories) ? data.categories : [],
+                  profileImage: data.profileImage,
+                  gallery: Array.isArray(data.gallery) ? data.gallery : [],
+                  address: data.address || '',
+                  schedules: Array.isArray(data.schedules) ? data.schedules : [],
+                  paymentMethods: Array.isArray(data.paymentMethods) ? data.paymentMethods : [],
+                  budgetPolicy: data.budgetPolicy || 'Presupuesto sin cargo',
+                  issuesInvoice: Boolean(data.issuesInvoice),
+                  service24h: Boolean(data.service24h),
+                  instagram: data.instagram || '',
+                  facebook: data.facebook || '',
+                  visible: Boolean(data.visible),
+                  subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
+                  tags: Array.isArray(data.tags) ? data.tags : [],
+                  adminMessages: [],
+                  reviews: [],
+                  reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
+                  reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
+                  reviewsLoaded: false,
+                  reviewKeywordHash: data.reviewKeywordHash || '',
+                  reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
+                  hasCapDocument: Boolean(data.hasCapDocument),
+                  capUploadedAt: data.capUploadedAt,
+                  registeredAt: data.registeredAt || '',
+                  onboardingCompleted: Boolean(data.onboardingCompleted),
+                  alertsEnabled: Boolean(data.alertsEnabled),
+                  verificationStatus: data.verificationStatus || 'Pendiente',
+                };
+              })
+            : [];
+
+          hasCloudDataRef.current = true;
+          setIsQuotaExceeded(false);
+          setCategories(nextCategories);
+          setCities(nextCities);
+          setPartnerBusinesses(nextBusinesses);
+          setSubscriptionConfig(nextSubConfig);
+          setProfessionals(nextProfessionals);
+
+          writePublicCatalogCache({
+            seeded,
+            categories: nextCategories,
+            cities: nextCities,
+            partnerBusinesses: nextBusinesses,
+            subscriptionConfig: nextSubConfig,
+            professionals: nextProfessionals,
+          });
+        } catch (error) {
+          if (isQuotaExceededError(error)) {
+            console.warn('Cuota diaria de lecturas de Firestore alcanzada; usando datos en caché.');
+            notifyQuotaExceeded();
+          } else {
+            console.error('Error cargando catálogo público:', error);
+          }
+        } finally {
+          setIsLoadingData(false);
+          publicCatalogInFlightRef.current = null;
+        }
+      })();
+
+      publicCatalogInFlightRef.current = task;
+      return task;
+    },
+    [notifyQuotaExceeded]
+  );
 
   useEffect(() => {
     void loadPublicCatalog();
   }, [loadPublicCatalog]);
 
+  useEffect(() => {
+    if (!hasCloudDataRef.current) return;
+    writePublicCatalogCache({
+      seeded: isDatabaseSeeded,
+      categories,
+      cities,
+      partnerBusinesses,
+      subscriptionConfig,
+      professionals,
+    });
+  }, [isDatabaseSeeded, categories, cities, partnerBusinesses, subscriptionConfig, professionals]);
+
   // ── Carga de datos privados del usuario / admin ────────────────────────
-  const loadAdminData = useCallback(async () => {
-    try {
-      const [allProsSnap, reqSnap, sugSnap] = await Promise.all([
-        getDocs(query(collection(db, 'professionals'), limit(200))),
-        getDocs(query(collection(db, 'serviceRequests'), limit(100))),
-        getDocs(query(collection(db, 'zoneSuggestions'), limit(100))),
-      ]);
+  const loadAdminData = useCallback(async (): Promise<Professional[]> => {
+    if (adminLoadInFlightRef.current) {
+      return adminLoadInFlightRef.current;
+    }
+
+    const task = (async (): Promise<Professional[]> => {
+      try {
+        const [allProsSnap, reqSnap, sugSnap] = await Promise.all([
+          getDocs(query(collection(db, 'professionals'), limit(200))),
+          getDocs(query(collection(db, 'serviceRequests'), limit(100))),
+          getDocs(query(collection(db, 'zoneSuggestions'), limit(100))),
+        ]);
 
       const prosWithPrivate = await Promise.all(
         allProsSnap.docs.map(async (d) => {
@@ -563,6 +713,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         );
       }
 
+      hasCloudDataRef.current = true;
+      setIsQuotaExceeded(false);
       setProfessionals(updatedPros);
       setRequests(
         reqSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceRequest, 'id'>) }))
@@ -570,10 +722,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setZoneSuggestions(
         sugSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ZoneSuggestion, 'id'>) }))
       );
+      return updatedPros;
     } catch (error) {
+      if (isQuotaExceededError(error)) {
+        console.warn('Cuota diaria de lecturas de Firestore alcanzada en panel admin.');
+        notifyQuotaExceeded();
+        return [];
+      }
       handleFirestoreError(error, OperationType.LIST, 'admin-load');
+    } finally {
+      adminLoadInFlightRef.current = null;
     }
-  }, [showToast]);
+    })();
+
+    adminLoadInFlightRef.current = task;
+    return task;
+  }, [notifyQuotaExceeded, showToast]);
 
   const loadSignedInProfessional = useCallback(async (user: User) => {
     try {
@@ -668,15 +832,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
       setCurrentUserId(pro.id);
     } catch (error) {
-      console.error('Error cargando perfil del profesional:', error);
+      if (isQuotaExceededError(error)) {
+        console.warn('Cuota diaria de lecturas de Firestore alcanzada al cargar perfil profesional.');
+        notifyQuotaExceeded();
+      } else {
+        console.error('Error cargando perfil del profesional:', error);
+      }
     }
-  }, []);
+  }, [notifyQuotaExceeded]);
 
   // ── Listener de Firebase Auth ──────────────────────────────────────────
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setAuthUser(user);
       if (!user) {
+        adminLoadedUidRef.current = null;
         setIsAdminAuthenticated(false);
         setCurrentUserId(null);
         setRequests([]);
@@ -693,12 +863,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (isAdminUser) {
         try {
-          await loadAdminData();
+          if (adminLoadedUidRef.current !== user.uid) {
+            adminLoadedUidRef.current = user.uid;
+            const loadedPros = await loadAdminData();
+            const myPro = loadedPros.find((p) => p.ownerUid === user.uid);
+            setCurrentUserId(myPro ? myPro.id : null);
+          }
         } catch (err) {
+          adminLoadedUidRef.current = null;
           console.error(err);
         }
+      } else {
+        await loadSignedInProfessional(user);
       }
-      await loadSignedInProfessional(user);
       setAuthReady(true);
     });
     return unsubscribe;
@@ -725,7 +902,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           setIsAdminAuthenticated(true);
-          await loadAdminData();
+          if (adminLoadedUidRef.current !== user.uid) {
+            adminLoadedUidRef.current = user.uid;
+            const loadedPros = await loadAdminData();
+            const myPro = loadedPros.find((p) => p.ownerUid === user.uid);
+            setCurrentUserId(myPro ? myPro.id : null);
+          }
           showToast('Acceso concedido al Panel de Administrador en la nube.');
           return;
         }
@@ -923,8 +1105,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
 
       await batch.commit();
+      clearPublicCatalogCache();
       setIsDatabaseSeeded(true);
-      await loadPublicCatalog();
+      await loadPublicCatalog({ force: true });
       await loadAdminData();
       showToast('¡Datos iniciales cargados en la nube! Ya son visibles para todos.');
     } catch (error) {
@@ -1712,6 +1895,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isLoadingData,
         isSeeding,
         isDatabaseSeeded,
+        isQuotaExceeded,
         authReady,
         authUser,
         professionals,

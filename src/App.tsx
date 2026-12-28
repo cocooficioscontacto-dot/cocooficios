@@ -18,11 +18,19 @@ import { OrdersView } from './components/OrdersView';
 import { AdminView } from './components/AdminView';
 
 function AppShell() {
-  const { route } = useApp();
+  const { route, isQuotaExceeded } = useApp();
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors">
       <Header />
+      {isQuotaExceeded && (
+        <div
+          role="status"
+          className="bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800/70 px-4 py-2.5 text-center text-xs sm:text-sm text-amber-900 dark:text-amber-200 font-medium"
+        >
+          Tus datos siguen seguros en la nube. Se alcanzó el límite diario gratuito de lecturas de la base de datos, por eso se muestran datos temporales hasta que se reinicie el cupo (medianoche hora del Pacífico).
+        </div>
+      )}
       <main className="flex-1">
         {route.page === 'home' && <HomeView />}
         {route.page === 'about' && <AboutView />}
