@@ -146,7 +146,7 @@ export function Footer() {
 
         <div className="pt-6 flex items-center justify-center sm:justify-start">
           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            copyright © 2026 SANZ-MUR DESARROLLO. TODOS LOS DERECHOS RESERVADOS.
+            copyright © 2026 Idealo Diseño - SANZ-MUR Agencia - Cruz del Eje, Córdoba.
           </p>
         </div>
       </div>
