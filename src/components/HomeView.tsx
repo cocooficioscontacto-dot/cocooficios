@@ -182,7 +182,6 @@ export function HomeView() {
   } = useApp();
 
   const [heroImgError, setHeroImgError] = useState(false);
-  const [failedCatImages, setFailedCatImages] = useState<Record<string, boolean>>({});
   const [hasSearched, setHasSearched] = useState(false);
   const [showRequestModal, setShowRequestModal] = useState(false);
 
@@ -590,7 +589,7 @@ export function HomeView() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
             {categories.map((cat) => {
-              const Icon = getCategoryIcon(cat.iconName);
+              const Icon = getCategoryIcon(cat.iconName, cat.name);
               const isSelected = searchCategory.toLowerCase() === cat.name.toLowerCase();
               return (
                 <button
@@ -603,26 +602,15 @@ export function HomeView() {
                       : 'border-slate-200 dark:border-slate-800 hover:border-[#2042a3] dark:hover:border-blue-500'
                   }`}
                 >
-                  {cat.imageUrl && !failedCatImages[cat.imageUrl] ? (
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                      <img
-                        src={cat.imageUrl}
-                        alt={cat.name}
-                        referrerPolicy="no-referrer"
-                        onError={() =>
-                          setFailedCatImages((prev) => ({
-                            ...prev,
-                            [cat.imageUrl as string]: true,
-                          }))
-                        }
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </div>
-                  ) : (
-                    <div className="aspect-[4/3] w-full bg-[#eef2fc] dark:bg-slate-800 flex items-center justify-center group-hover:bg-[#2042a3] transition-colors">
-                      <Icon className="w-10 h-10 text-[#2042a3] dark:text-blue-400 group-hover:text-white transition-colors" />
-                    </div>
-                  )}
+                  <div
+                    className={`py-6 px-4 w-full flex items-center justify-center transition-colors ${
+                      isSelected
+                        ? 'bg-[#2042a3] text-white'
+                        : 'bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 group-hover:bg-[#2042a3] group-hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-10 h-10 transition-transform duration-200 group-hover:scale-110" />
+                  </div>
                   <div className="p-4 flex-1 flex flex-col">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug">
                       {cat.name}

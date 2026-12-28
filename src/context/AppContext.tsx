@@ -42,7 +42,13 @@ import {
   INITIAL_PROFESSIONALS,
   INITIAL_REQUESTS,
 } from '../data/seedData';
-import { generateId, getFreeTrialStatus, TRIAL_EXPIRED_MESSAGE } from '../utils/format';
+import {
+  generateId,
+  getFreeTrialStatus,
+  MAX_GALLERY_IMAGES,
+  suggestCategoryIconName,
+  TRIAL_EXPIRED_MESSAGE,
+} from '../utils/format';
 import { hashReviewKeyword } from '../utils/hash';
 import {
   auth,
@@ -85,6 +91,8 @@ function stripPrivateProFields(pro: Professional): Professional {
     ...pro,
     email: '',
     phone: '',
+    gallery: [],
+    galleryLoaded: false,
     adminMessages: [],
     reviewKeyword: undefined,
     capDocument: undefined,
@@ -134,7 +142,7 @@ function buildPublicProDoc(pro: Professional, ownerUid: string): Record<string, 
     baseCity: (pro.baseCity || '').slice(0, 80),
     workingZones: (pro.workingZones || []).slice(0, 30),
     categories: (pro.categories || []).slice(0, 15),
-    gallery: (pro.gallery || []).slice(0, 6),
+    gallery: [],
     address: (pro.address || '').slice(0, 200),
     schedules: (pro.schedules || []).slice(0, 10),
     paymentMethods: (pro.paymentMethods || []).slice(0, 10),
@@ -230,6 +238,7 @@ interface AppContextValue {
   deleteCapDocument: (id: string) => Promise<void>;
   loadCapDocument: (id: string) => Promise<CapDocument | null>;
   loadProfessionalReviews: (id: string) => Promise<void>;
+  loadProfessionalGallery: (id: string) => Promise<void>;
   deleteProfessionalAccount: (id: string) => Promise<void>;
 
   // Reseñas
@@ -522,6 +531,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                   reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
                   reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
                   reviewsLoaded: false,
+                  galleryLoaded: false,
                   reviewKeywordHash: data.reviewKeywordHash || '',
                   reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
                   hasCapDocument: Boolean(data.hasCapDocument),
@@ -642,6 +652,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
             reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
             reviewsLoaded: false,
+            galleryLoaded: false,
             reviewKeyword: (privateData.reviewKeyword as string) || '',
             reviewKeywordHash: data.reviewKeywordHash || '',
             reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
@@ -813,6 +824,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
         reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
         reviewsLoaded: false,
+        galleryLoaded: false,
         reviewKeyword: (privateData.reviewKeyword as string) || '',
         reviewKeywordHash: data.reviewKeywordHash || '',
         reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
@@ -1071,6 +1083,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           reviewSum: pro.reviews.reduce((acc, r) => acc + r.rating, 0),
         };
         batch.set(doc(db, 'professionals', pro.id), buildPublicProDoc(prepared, authUser.uid));
+        if (pro.gallery && pro.gallery.length > 0) {
+          batch.set(doc(db, 'professionals', pro.id, 'public', 'gallery'), {
+            images: pro.gallery.slice(0, MAX_GALLERY_IMAGES),
+          });
+        }
         batch.set(
           doc(db, 'professionals', pro.id, 'private', 'account'),
           buildPrivateAccountDoc(prepared, authUser.uid)
@@ -1151,7 +1168,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
       if (patch.categories !== undefined) publicUpdate.categories = patch.categories.slice(0, 15);
-      if (patch.gallery !== undefined) publicUpdate.gallery = patch.gallery.slice(0, 6);
+      let nextGallery: string[] | undefined;
+      if (patch.gallery !== undefined) {
+        nextGallery = patch.gallery.slice(0, MAX_GALLERY_IMAGES);
+        publicUpdate.gallery = [];
+      }
       if (patch.schedules !== undefined) publicUpdate.schedules = patch.schedules.slice(0, 10);
       if (patch.paymentMethods !== undefined)
         publicUpdate.paymentMethods = patch.paymentMethods.slice(0, 10);
@@ -1186,6 +1207,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (Object.keys(publicUpdate).length > 0) {
           await updateDoc(doc(db, 'professionals', id), publicUpdate);
         }
+        if (nextGallery !== undefined) {
+          await setDoc(doc(db, 'professionals', id, 'public', 'gallery'), {
+            images: nextGallery,
+          });
+        }
         if (Object.keys(privateUpdate).length > 0) {
           await updateDoc(doc(db, 'professionals', id, 'private', 'account'), privateUpdate);
         }
@@ -1196,6 +1222,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             return {
               ...p,
               ...patch,
+              ...(nextGallery !== undefined
+                ? { gallery: nextGallery, galleryLoaded: true }
+                : {}),
               baseCity: patch.baseCity ?? (nextZones.length > 0 ? nextZones[0] : p.baseCity),
             };
           })
@@ -1311,9 +1340,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const loadProfessionalGallery = useCallback(
+    async (id: string) => {
+      try {
+        const snap = await getDoc(doc(db, 'professionals', id, 'public', 'gallery'));
+        if (snap.exists()) {
+          const raw = snap.data()?.images;
+          const images = Array.isArray(raw)
+            ? raw.filter((u): u is string => typeof u === 'string').slice(0, MAX_GALLERY_IMAGES)
+            : [];
+          setProfessionals((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, gallery: images, galleryLoaded: true } : p))
+          );
+        } else {
+          // Mantiene cualquier galería antigua aún guardada en el documento principal
+          setProfessionals((prev) =>
+            prev.map((p) =>
+              p.id === id
+                ? { ...p, gallery: p.gallery.slice(0, MAX_GALLERY_IMAGES), galleryLoaded: true }
+                : p
+            )
+          );
+        }
+      } catch (error) {
+        if (isQuotaExceededError(error)) {
+          notifyQuotaExceeded();
+        } else {
+          console.error('Error cargando galería:', error);
+        }
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, galleryLoaded: true } : p))
+        );
+      }
+    },
+    [notifyQuotaExceeded]
+  );
+
   const deleteProfessionalAccount = useCallback(
     async (id: string) => {
       try {
+        await deleteDoc(doc(db, 'professionals', id, 'public', 'gallery')).catch(() => {});
         await deleteDoc(doc(db, 'professionals', id, 'private', 'cap')).catch(() => {});
         await deleteDoc(doc(db, 'professionals', id, 'private', 'account')).catch(() => {});
         await deleteDoc(doc(db, 'professionals', id));
@@ -1681,16 +1747,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── Categorías ─────────────────────────────────────────────────────────
   const addCategory = useCallback(
-    async (name: string, description: string, iconName = 'Wrench', imageUrl?: string) => {
+    async (name: string, description: string, iconName?: string, _imageUrl?: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
       const id = generateId('cat');
+      const resolvedIcon =
+        iconName && iconName !== 'Wrench' ? iconName : suggestCategoryIconName(cleanName);
       const data: Record<string, unknown> = {
         name: cleanName.slice(0, 80),
         description: description.trim().slice(0, 300),
-        iconName: iconName.slice(0, 40),
+        iconName: resolvedIcon.slice(0, 40),
       };
-      if (imageUrl) data.imageUrl = imageUrl;
       try {
         await setDoc(doc(db, 'categories', id), data);
         setCategories((prev) =>
@@ -1700,8 +1767,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               id,
               name: cleanName,
               description: description.trim(),
-              iconName,
-              ...(imageUrl ? { imageUrl } : {}),
+              iconName: resolvedIcon,
             },
           ])
         );
@@ -1714,25 +1780,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateCategory = useCallback(
-    async (id: string, name: string, description: string, imageUrl?: string) => {
+    async (id: string, name: string, description: string, _imageUrl?: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
-      const old = categories.find((c) => c.id === id);
+      const resolvedIcon = suggestCategoryIconName(cleanName);
       const data: Record<string, unknown> = {
         name: cleanName.slice(0, 80),
         description: description.trim().slice(0, 300),
-        iconName: old?.iconName || 'Wrench',
+        iconName: resolvedIcon.slice(0, 40),
       };
-      if (imageUrl) data.imageUrl = imageUrl;
       try {
         await setDoc(doc(db, 'categories', id), data);
         setCategories((prev) =>
           sortCategoriesAlpha(
             prev.map((c) => {
               if (c.id !== id) return c;
-              const next: Category = { ...c, name: cleanName, description: description.trim() };
-              if (imageUrl) next.imageUrl = imageUrl;
-              else delete next.imageUrl;
+              const next: Category = {
+                id: c.id,
+                name: cleanName,
+                description: description.trim(),
+                iconName: resolvedIcon,
+              };
               return next;
             })
           )
@@ -1742,7 +1810,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, `categories/${id}`);
       }
     },
-    [categories, showToast]
+    [showToast]
   );
 
   const deleteCategory = useCallback(
@@ -1914,6 +1982,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deleteCapDocument,
         loadCapDocument,
         loadProfessionalReviews,
+        loadProfessionalGallery,
         deleteProfessionalAccount,
         addReview,
         addServiceRequest,

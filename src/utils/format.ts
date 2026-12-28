@@ -10,6 +10,26 @@ import {
   Trees,
   Gauge,
   Wrench,
+  Volume2,
+  Palette,
+  Snowflake,
+  Car,
+  Truck,
+  KeyRound,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+  Scissors,
+  HeartPulse,
+  GraduationCap,
+  Briefcase,
+  UtensilsCrossed,
+  Shirt,
+  PawPrint,
+  Layers,
+  Smartphone,
+  Waves,
+  Home,
   type LucideIcon,
 } from 'lucide-react';
 import { DayKey, Review } from '../types';
@@ -98,26 +118,128 @@ export function formatDaysShort(days: DayKey[]): string {
   return days.map((d) => map[d]).join(', ');
 }
 
-export function getCategoryIcon(iconName?: string): LucideIcon {
-  switch (iconName) {
+function normalizeCategoryText(raw?: string): string {
+  return (raw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+export function suggestCategoryIconName(categoryName?: string): string {
+  const name = normalizeCategoryText(categoryName);
+  if (!name) return 'Wrench';
+
+  if (/(albanil|construc|mamposter|revoq|obra|durlock|yeso|ceramica|porcelanat|pisos?)/.test(name))
+    return 'BrickWall';
+  if (/(techist|techo|impermeabiliz|zinguer|gotera)/.test(name)) return 'Home';
+  if (/(plomer|sanitari|cano|caneria|agua|destapa|cloac|bomba|grifer)/.test(name))
+    return 'Droplets';
+  if (/(electric|tablero|ilum)/.test(name) && !/(sonido|audio|dj|evento|show)/.test(name))
+    return 'Zap';
+  if (/(sonido|audio|dj|music|show|amplific|parlante|iluminacion)/.test(name)) return 'Volume2';
+  if (/(carpinter|madera|mueble|placard|abertura|ebani)/.test(name)) return 'Hammer';
+  if (/(pintor|pintura|empapel|latex|barniz|laca)/.test(name)) return 'PaintRoller';
+  if (/(gasist|gas|calefon|termotanque|estufa|calefac|caldera)/.test(name)) return 'Flame';
+  if (/(refriger|aire|climatiz|heladera|freezer|split|frigo)/.test(name)) return 'Snowflake';
+  if (/(pileta|piscina|natatori)/.test(name)) return 'Waves';
+  if (/(jardin|parquiz|poda|cesped|paisaj|desmalez|huerta|verde)/.test(name)) return 'Trees';
+  if (/(diseno|grafic|publicid|marketing|community|redes|branding|logo)/.test(name))
+    return 'Palette';
+  if (/(celular|telefono|movil|iphone|android)/.test(name)) return 'Smartphone';
+  if (/(informatic|comput|pc|notebook|soporte|tecnic.*pc|sistemas|program|web|software)/.test(name))
+    return 'Laptop';
+  if (/(foto|video|film|audiovisual|camara|dron)/.test(name)) return 'Camera';
+  if (/(mecanic|automot|auto|moto|taller|chapa|gomer|lubricent|alineac|freno)/.test(name))
+    return 'Car';
+  if (/(flete|mudanz|transport|envio|cadeter|logist|comisionist|remis|viaje)/.test(name))
+    return 'Truck';
+  if (/(cerrajer|llave|cerradura)/.test(name)) return 'KeyRound';
+  if (/(herrer|soldad|porton|reja|metalurg|torner)/.test(name)) return 'Shield';
+  if (/(segurid|alarma|monitoreo|vigilanc|cctv|camaras de seg)/.test(name)) return 'ShieldCheck';
+  if (/(limpiez|desinfec|lavader|tapizad|fumig|control de plaga)/.test(name)) return 'Sparkles';
+  if (/(peluquer|barber|estetic|bellez|maquill|unas|manicur|depilac|ceja|pestan)/.test(name))
+    return 'Scissors';
+  if (/(salud|enfermer|kinesi|nutric|podolog|masaj|cuidad|acompan|terap|psicol|medic)/.test(name))
+    return 'HeartPulse';
+  if (/(clase|educac|profes|apoyo|idioma|ingles|matem|tutor|capacit|curso)/.test(name))
+    return 'GraduationCap';
+  if (/(contab|contad|abogad|legal|gestor|administ|tramit|seguro|inmobil|escriban)/.test(name))
+    return 'Briefcase';
+  if (/(gastronom|catering|cocin|reposter|pastel|panader|vianda|mozo|chef|evento|parrill)/.test(name))
+    return 'UtensilsCrossed';
+  if (/(costur|modist|sastr|confecc|textil|bordad|arreglos de ropa)/.test(name)) return 'Shirt';
+  if (/(veterin|mascot|perro|gato|canin|pasead)/.test(name)) return 'PawPrint';
+  if (/(vidrier|vidrio|aluminio|cerramient|espejo|blindex)/.test(name)) return 'Layers';
+  if (/(electrodom|lavarropa|secarropa|microonda|service|mantenim|reparac)/.test(name))
+    return 'Gauge';
+
+  return 'Wrench';
+}
+
+export function getCategoryIcon(iconName?: string, categoryName?: string): LucideIcon {
+  const matchedName = categoryName ? suggestCategoryIconName(categoryName) : null;
+  const effectiveKey = matchedName && matchedName !== 'Wrench' ? matchedName : iconName || 'Wrench';
+
+  switch (effectiveKey) {
     case 'BrickWall':
       return BrickWall;
+    case 'Home':
+      return Home;
     case 'Droplets':
       return Droplets;
     case 'Zap':
       return Zap;
+    case 'Volume2':
+      return Volume2;
     case 'Hammer':
       return Hammer;
     case 'PaintRoller':
       return PaintRoller;
     case 'Flame':
       return Flame;
+    case 'Snowflake':
+      return Snowflake;
+    case 'Waves':
+      return Waves;
+    case 'Trees':
+      return Trees;
+    case 'Palette':
+      return Palette;
+    case 'Smartphone':
+      return Smartphone;
     case 'Laptop':
       return Laptop;
     case 'Camera':
       return Camera;
-    case 'Trees':
-      return Trees;
+    case 'Car':
+      return Car;
+    case 'Truck':
+      return Truck;
+    case 'KeyRound':
+      return KeyRound;
+    case 'Shield':
+      return Shield;
+    case 'ShieldCheck':
+      return ShieldCheck;
+    case 'Sparkles':
+      return Sparkles;
+    case 'Scissors':
+      return Scissors;
+    case 'HeartPulse':
+      return HeartPulse;
+    case 'GraduationCap':
+      return GraduationCap;
+    case 'Briefcase':
+      return Briefcase;
+    case 'UtensilsCrossed':
+      return UtensilsCrossed;
+    case 'Shirt':
+      return Shirt;
+    case 'PawPrint':
+      return PawPrint;
+    case 'Layers':
+      return Layers;
     case 'Gauge':
       return Gauge;
     default:
@@ -152,11 +274,18 @@ export function reviewKeywordMatches(stored: string | undefined, entered: string
   return expected.toLocaleLowerCase('es') === candidate.toLocaleLowerCase('es');
 }
 
+export const MAX_GALLERY_IMAGES = 2;
+export const MAX_GALLERY_IMAGE_DATA_URL_LENGTH = 130000; // ~95 KB en bytes
+
 /**
  * Lee una imagen seleccionada por el usuario (máx 5MB), y la optimiza a un Data URL
- * compacto para poder guardarla de forma segura en localStorage sin superar la cuota.
+ * compacto para minimizar el consumo de lecturas/escrituras en la nube.
  */
-export function readImageAsDataUrl(file: File, maxDimension = 960): Promise<string> {
+export function readImageAsDataUrl(
+  file: File,
+  maxDimension = 960,
+  quality = 0.8
+): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
       reject(new Error('El archivo debe ser una imagen (JPG, PNG o WebP).'));
@@ -184,12 +313,29 @@ export function readImageAsDataUrl(file: File, maxDimension = 960): Promise<stri
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
+        resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.src = result;
     };
     reader.readAsDataURL(file);
   });
+}
+
+/**
+ * Optimiza fotos de galería de trabajos para que pesen muy poco (ideal <= 95 KB).
+ */
+export async function readGalleryImageAsDataUrl(file: File): Promise<string> {
+  const firstPass = await readImageAsDataUrl(file, 640, 0.62);
+  if (firstPass.length <= MAX_GALLERY_IMAGE_DATA_URL_LENGTH) {
+    return firstPass;
+  }
+  const secondPass = await readImageAsDataUrl(file, 480, 0.5);
+  if (secondPass.length <= MAX_GALLERY_IMAGE_DATA_URL_LENGTH) {
+    return secondPass;
+  }
+  throw new Error(
+    'La imagen sigue siendo muy pesada para la galería. Probá subir una foto más simple o de menor resolución.'
+  );
 }
 
 export function isPremiumVerified(pro: {

@@ -39,7 +39,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   const [profileImage, setProfileImage] = useState<string | undefined>(
     currentProfessional?.profileImage
   );
-  const [gallery, setGallery] = useState<string[]>(currentProfessional?.gallery || []);
+  const [gallery, setGallery] = useState<string[]>((currentProfessional?.gallery || []).slice(0, 2));
 
   // Paso 3
   const [address, setAddress] = useState(currentProfessional?.address || '');
@@ -303,7 +303,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
 
               <div>
                 <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
-                  Galería principal de trabajos
+                  Galería de trabajos (hasta 2 imágenes livianas)
                 </label>
                 <GalleryUploader images={gallery} onChange={setGallery} />
               </div>

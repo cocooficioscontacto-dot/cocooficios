@@ -14,8 +14,6 @@ import {
   X,
   ArrowLeft,
   AlertCircle,
-  Upload,
-  Image as ImageIcon,
   Settings,
   BarChart3,
   CreditCard,
@@ -38,7 +36,7 @@ import {
   getCategoryIcon,
   getFreeTrialStatus,
   isPremiumVerified,
-  readImageAsDataUrl,
+  suggestCategoryIconName,
 } from '../utils/format';
 import { AdminAnalyticsCharts } from './AdminAnalyticsCharts';
 import {
@@ -47,77 +45,6 @@ import {
 } from './VerificationBadge';
 import { CapPreviewModal } from './CapPreviewModal';
 
-function CategoryImagePicker({
-  imageUrl,
-  onChange,
-  iconName,
-}: {
-  imageUrl?: string;
-  onChange: (next?: string) => void;
-  iconName?: string;
-}) {
-  const { showToast } = useApp();
-  const FallbackIcon = getCategoryIcon(iconName);
-
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const dataUrl = await readImageAsDataUrl(file, 800);
-      onChange(dataUrl);
-      showToast('Imagen cargada. Guardá la categoría para aplicar el cambio.', 'info');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'No se pudo cargar la imagen.', 'error');
-    }
-    e.target.value = '';
-  };
-
-  return (
-    <div className="flex flex-wrap items-center gap-3.5">
-      <div className="w-24 aspect-[4/3] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden flex items-center justify-center shrink-0">
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt="Vista previa de categoría"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full bg-[#eef2fc] dark:bg-slate-800 flex items-center justify-center text-[#2042a3] dark:text-blue-400">
-            {iconName ? (
-              <FallbackIcon className="w-6 h-6" />
-            ) : (
-              <ImageIcon className="w-6 h-6 opacity-70" />
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-1.5 min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 text-xs font-bold hover:bg-[#dfe7f9] dark:hover:bg-slate-700 cursor-pointer transition-colors">
-            <Upload className="w-3.5 h-3.5" />
-            <span>{imageUrl ? 'Reemplazar imagen' : 'Subir imagen'}</span>
-            <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
-          </label>
-          {imageUrl && (
-            <button
-              type="button"
-              onClick={() => onChange(undefined)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900 bg-white dark:bg-slate-900 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Eliminar imagen</span>
-            </button>
-          )}
-        </div>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          JPG, PNG o WebP (máx. 5 MB). Formato recomendado 4:3. Si no cargás imagen, se muestra un ícono.
-        </p>
-      </div>
-    </div>
-  );
-}
 
 export function AdminView() {
   const {
@@ -176,11 +103,9 @@ export function AdminView() {
   // Form categorías
   const [newCatName, setNewCatName] = useState('');
   const [newCatDesc, setNewCatDesc] = useState('');
-  const [newCatImage, setNewCatImage] = useState<string | undefined>(undefined);
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editCatName, setEditCatName] = useState('');
   const [editCatDesc, setEditCatDesc] = useState('');
-  const [editCatImage, setEditCatImage] = useState<string | undefined>(undefined);
 
   // Form ciudades
   const [newCityName, setNewCityName] = useState('');
@@ -691,24 +616,33 @@ export function AdminView() {
                 addCategory(
                   newCatName,
                   newCatDesc || 'Servicios profesionales del rubro.',
-                  'Wrench',
-                  newCatImage
+                  suggestCategoryIconName(newCatName)
                 );
                 setNewCatName('');
                 setNewCatDesc('');
-                setNewCatImage(undefined);
               }}
               className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700"
             >
               <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Agregar nueva categoría</p>
-              <input
-                required
-                type="text"
-                value={newCatName}
-                onChange={(e) => setNewCatName(e.target.value)}
-                placeholder="Ej: Herrería"
-                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-              />
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-xl bg-[#eef2fc] dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-[#2042a3] dark:text-blue-400"
+                  title="Ícono automático según el nombre"
+                >
+                  {(() => {
+                    const PreviewIcon = getCategoryIcon(undefined, newCatName);
+                    return <PreviewIcon className="w-5 h-5" />;
+                  })()}
+                </div>
+                <input
+                  required
+                  type="text"
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="Ej: Herrería"
+                  className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+              </div>
               <input
                 type="text"
                 value={newCatDesc}
@@ -716,12 +650,9 @@ export function AdminView() {
                 placeholder="Breve descripción..."
                 className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
-              <div className="pt-1">
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
-                  Imagen de portada (opcional)
-                </p>
-                <CategoryImagePicker imageUrl={newCatImage} onChange={setNewCatImage} />
-              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                El ícono se asigna automáticamente según el nombre para que el sitio cargue rápido y consuma menos lecturas.
+              </p>
               <button
                 type="submit"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c] transition-colors"
@@ -733,7 +664,7 @@ export function AdminView() {
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {categories.map((cat) => {
-                const CatIcon = getCategoryIcon(cat.iconName);
+                const CatIcon = getCategoryIcon(cat.iconName, cat.name);
                 return (
                   <div key={cat.id} className="py-3.5 flex items-start justify-between gap-3">
                     {editingCatId === cat.id ? (
@@ -742,12 +673,20 @@ export function AdminView() {
                           <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                             Nombre
                           </label>
-                          <input
-                            type="text"
-                            value={editCatName}
-                            onChange={(e) => setEditCatName(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                          />
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-lg bg-[#eef2fc] dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-[#2042a3] dark:text-blue-400">
+                              {(() => {
+                                const EditIcon = getCategoryIcon(cat.iconName, editCatName);
+                                return <EditIcon className="w-4 h-4" />;
+                              })()}
+                            </div>
+                            <input
+                              type="text"
+                              value={editCatName}
+                              onChange={(e) => setEditCatName(e.target.value)}
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                            />
+                          </div>
                         </div>
                         <div className="space-y-2">
                           <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -760,22 +699,12 @@ export function AdminView() {
                             className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:border-[#2042a3] focus:outline-none"
                           />
                         </div>
-                        <div className="space-y-2">
-                          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                            Imagen en el inicio
-                          </label>
-                          <CategoryImagePicker
-                            imageUrl={editCatImage}
-                            onChange={setEditCatImage}
-                            iconName={cat.iconName}
-                          />
-                        </div>
                         <div className="flex gap-2 pt-1">
                           <button
                             type="button"
                             onClick={() => {
                               if (!editCatName.trim()) return;
-                              updateCategory(cat.id, editCatName, editCatDesc, editCatImage);
+                              updateCategory(cat.id, editCatName, editCatDesc);
                               setEditingCatId(null);
                             }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c]"
@@ -796,27 +725,18 @@ export function AdminView() {
                     ) : (
                       <>
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="w-16 aspect-[4/3] rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden bg-[#eef2fc] dark:bg-slate-800 flex items-center justify-center shrink-0">
-                            {cat.imageUrl ? (
-                              <img
-                                src={cat.imageUrl}
-                                alt={cat.name}
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <CatIcon className="w-5 h-5 text-[#2042a3] dark:text-blue-400" />
-                            )}
+                          <div className="w-11 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#eef2fc] dark:bg-slate-800 flex items-center justify-center shrink-0">
+                            <CatIcon className="w-5 h-5 text-[#2042a3] dark:text-blue-400" />
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
                               {cat.name}
                             </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">
                               {cat.description}
                             </p>
                             <p className="text-[11px] text-slate-400 mt-1">
-                              {cat.imageUrl ? 'Con imagen personalizada' : 'Sin imagen (usa ícono)'}
+                              Ícono automático
                             </p>
                           </div>
                         </div>
@@ -827,7 +747,6 @@ export function AdminView() {
                               setEditingCatId(cat.id);
                               setEditCatName(cat.name);
                               setEditCatDesc(cat.description);
-                              setEditCatImage(cat.imageUrl);
                             }}
                             className="p-2 text-slate-500 dark:text-slate-400 hover:text-[#2042a3] dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
                             aria-label={`Editar ${cat.name}`}

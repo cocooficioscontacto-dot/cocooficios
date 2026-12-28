@@ -64,7 +64,7 @@ export interface Professional {
   workingZones: string[]; // Múltiples zonas donde trabaja
   categories: string[]; // Múltiples oficios
   profileImage?: string;
-  gallery: string[]; // Hasta 6 imágenes
+  gallery: string[]; // Hasta 2 imágenes livianas (se cargan bajo demanda)
   address: string; // Opcional (taller/local)
   schedules: ScheduleBlock[];
   paymentMethods: PaymentMethod[];
@@ -82,6 +82,7 @@ export interface Professional {
   reviewCount?: number;
   reviewSum?: number;
   reviewsLoaded?: boolean;
+  galleryLoaded?: boolean;
   reviewKeyword?: string; // Palabra clave en claro (solo dueño y admin)
   reviewKeywordHash?: string; // Hash SHA-256 público para validar sin exponer la clave
   reviewKeywordEnabled?: boolean;

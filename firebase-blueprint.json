@@ -129,6 +129,15 @@
       },
       "required": ["ownerUid", "fileName", "mimeType", "sizeBytes", "dataUrl", "uploadedAt"]
     },
+    "ProfessionalGallery": {
+      "title": "ProfessionalGallery",
+      "description": "Lazy-loaded lightweight work gallery images (max 2 photos) fetched only when opening a profile.",
+      "type": "object",
+      "properties": {
+        "images": { "type": "array" }
+      },
+      "required": ["images"]
+    },
     "Review": {
       "title": "Review",
       "description": "Verified client rating and comment under a professional profile.",
@@ -217,6 +226,10 @@
     "/professionals/{proId}/private/cap": {
       "schema": { "$ref": "#/entities/CapDocument" },
       "description": "Private CAP document upload (owner & admin only)."
+    },
+    "/professionals/{proId}/public/gallery": {
+      "schema": { "$ref": "#/entities/ProfessionalGallery" },
+      "description": "Public lazy-loaded work gallery images (max 2 lightweight photos)."
     },
     "/professionals/{proId}/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/Review" },

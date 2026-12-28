@@ -183,6 +183,15 @@ service cloud.firestore {
         data.uploadedAt is string && data.uploadedAt.size() <= 20;
     }
 
+    function isValidGalleryDoc(data) {
+      return data.keys().hasAll(['images']) &&
+        data.keys().hasOnly(['images']) &&
+        data.images is list &&
+        data.images.size() <= 2 &&
+        (data.images.size() == 0 || (data.images[0] is string && data.images[0].size() <= 140000)) &&
+        (data.images.size() < 2 || (data.images[1] is string && data.images[1].size() <= 140000));
+    }
+
     function isValidReview(data) {
       return data.keys().hasAll(['authorName', 'rating', 'comment', 'date']) &&
         data.keys().hasOnly(['authorName', 'rating', 'comment', 'date', 'zone']) &&
@@ -339,6 +348,22 @@ service cloud.firestore {
           (docId == 'cap' && isValidCapDocument(incoming()) && (isAdmin() || (isOwnerOfPro(proId) && incoming().ownerUid == existing().ownerUid)))
         );
         allow delete: if isValidId(proId) && isValidId(docId) && (isAdmin() || isOwnerOfPro(proId));
+      }
+
+      // Public lazy-loaded gallery document (max 2 lightweight images)
+      match /public/{docId} {
+        allow get: if isValidId(proId) && isValidId(docId) && docId == 'gallery' && (
+          isAdmin() ||
+          isOwnerOfPro(proId) ||
+          (exists(/databases/$(database)/documents/professionals/$(proId)) &&
+            get(/databases/$(database)/documents/professionals/$(proId)).data.visible == true)
+        );
+        allow create: if isValidId(proId) && isValidId(docId) && docId == 'gallery' &&
+          isValidGalleryDoc(incoming()) && (isAdmin() || isOwnerOfPro(proId) || isOwnerAfterOfPro(proId));
+        allow update: if isValidId(proId) && isValidId(docId) && docId == 'gallery' &&
+          isValidGalleryDoc(incoming()) && (isAdmin() || isOwnerOfPro(proId));
+        allow delete: if isValidId(proId) && isValidId(docId) && docId == 'gallery' &&
+          (isAdmin() || isOwnerOfPro(proId));
       }
 
       // Public reviews subcollection

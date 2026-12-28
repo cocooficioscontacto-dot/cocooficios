@@ -16,7 +16,12 @@ import {
   BUDGET_POLICIES_LIST,
 } from '../data/seedData';
 import { useApp } from '../context/AppContext';
-import { generateId, readImageAsDataUrl } from '../utils/format';
+import {
+  generateId,
+  MAX_GALLERY_IMAGES,
+  readGalleryImageAsDataUrl,
+  readImageAsDataUrl,
+} from '../utils/format';
 
 /* ----------------------------- Multi-select Zonas ----------------------------- */
 export function ZonesMultiSelect({
@@ -200,7 +205,7 @@ export function ProfilePhotoUploader({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await readImageAsDataUrl(file, 640);
+      const dataUrl = await readImageAsDataUrl(file, 400, 0.68);
       onChange(dataUrl);
       setJustUploaded(true);
     } catch (err) {
@@ -250,7 +255,7 @@ export function ProfilePhotoUploader({
   );
 }
 
-/* --------------------- Carga de galería (hasta 6) --------------------- */
+/* --------------------- Carga de galería (hasta 2 livianas) --------------------- */
 export function GalleryUploader({
   images,
   onChange,
@@ -265,9 +270,9 @@ export function GalleryUploader({
     const fileList = e.target.files;
     if (!fileList?.length) return;
 
-    const remaining = 6 - images.length;
+    const remaining = MAX_GALLERY_IMAGES - images.length;
     if (remaining <= 0) {
-      showToast('Ya alcanzaste el máximo de 6 imágenes en la galería.', 'info');
+      showToast(`Ya alcanzaste el máximo de ${MAX_GALLERY_IMAGES} imágenes en la galería.`, 'info');
       e.target.value = '';
       return;
     }
@@ -276,10 +281,10 @@ export function GalleryUploader({
     try {
       const results: string[] = [];
       for (const file of toProcess) {
-        const url = await readImageAsDataUrl(file, 960);
+        const url = await readGalleryImageAsDataUrl(file);
         results.push(url);
       }
-      onChange([...images, ...results]);
+      onChange([...images, ...results].slice(0, MAX_GALLERY_IMAGES));
       setJustUploaded(true);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Error al subir imágenes.', 'error');
@@ -292,18 +297,18 @@ export function GalleryUploader({
       <div className="flex flex-wrap items-center gap-3">
         <label
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-            images.length >= 6
+            images.length >= MAX_GALLERY_IMAGES
               ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
               : 'bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 hover:bg-[#dfe7f9] dark:hover:bg-slate-700 cursor-pointer'
           }`}
         >
           <Upload className="w-4 h-4" />
-          <span>Agregar fotos ({images.length}/6)</span>
+          <span>Agregar fotos ({images.length}/{MAX_GALLERY_IMAGES})</span>
           <input
             type="file"
             accept="image/*"
             multiple
-            disabled={images.length >= 6}
+            disabled={images.length >= MAX_GALLERY_IMAGES}
             onChange={handleFiles}
             className="hidden"
           />
@@ -311,16 +316,16 @@ export function GalleryUploader({
         {(justUploaded || images.length > 0) && (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300">
             <Check className="w-3.5 h-3.5" />
-            <span>OK ({images.length} cargadas)</span>
+            <span>OK ({images.length}/{MAX_GALLERY_IMAGES} cargadas)</span>
           </span>
         )}
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Podés subir hasta 6 imágenes de tus trabajos realizados (máximo 5 MB c/u).
+        Podés subir hasta {MAX_GALLERY_IMAGES} imágenes livianas de tus trabajos (se optimizan automáticamente para reducir el consumo).
       </p>
 
       {images.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           {images.map((src, idx) => (
             <div
               key={`${idx}-${src.slice(-12)}`}

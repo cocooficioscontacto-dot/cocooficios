@@ -42,6 +42,7 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
     navigate,
     addReview,
     loadProfessionalReviews,
+    loadProfessionalGallery,
     cities,
     currentProfessional,
   } = useApp();
@@ -63,7 +64,18 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
     if (pro && !pro.reviewsLoaded) {
       void loadProfessionalReviews(pro.id);
     }
-  }, [pro?.id, pro?.reviewKeyword, pro?.reviewKeywordHash, pro?.reviewsLoaded, loadProfessionalReviews]);
+    if (pro && !pro.galleryLoaded) {
+      void loadProfessionalGallery(pro.id);
+    }
+  }, [
+    pro?.id,
+    pro?.reviewKeyword,
+    pro?.reviewKeywordHash,
+    pro?.reviewsLoaded,
+    pro?.galleryLoaded,
+    loadProfessionalReviews,
+    loadProfessionalGallery,
+  ]);
 
   if (!pro) {
     return (
@@ -297,12 +309,16 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
           </section>
 
           {/* Galería */}
-          {pro.gallery.length > 0 && (
+          {(!pro.galleryLoaded && pro.gallery.length === 0) ? (
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Cargando galería de trabajos…</p>
+            </section>
+          ) : pro.gallery.length > 0 && (
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
               <h2 className="text-lg font-bold text-[#2042a3] dark:text-blue-400 mb-4">
                 Galería de trabajos ({pro.gallery.length})
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {pro.gallery.map((img, idx) => (
                   <button
                     key={`${pro.id}-g-${idx}`}

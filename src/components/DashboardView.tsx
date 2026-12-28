@@ -52,6 +52,7 @@ export function DashboardView() {
     uploadCapDocument,
     deleteCapDocument,
     deleteProfessionalAccount,
+    loadProfessionalGallery,
     markAdminMessagesRead,
     subscriptionConfig,
     navigate,
@@ -124,6 +125,18 @@ export function DashboardView() {
     syncFormFromProfessional();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProfessional?.id]);
+
+  useEffect(() => {
+    if (currentProfessional && !currentProfessional.galleryLoaded) {
+      void loadProfessionalGallery(currentProfessional.id);
+    }
+  }, [currentProfessional?.id, currentProfessional?.galleryLoaded, loadProfessionalGallery]);
+
+  useEffect(() => {
+    if (currentProfessional?.galleryLoaded) {
+      setGallery(currentProfessional.gallery.slice(0, 2));
+    }
+  }, [currentProfessional?.id, currentProfessional?.galleryLoaded, currentProfessional?.gallery]);
 
   if (!currentProfessional) {
     return (
@@ -653,7 +666,7 @@ export function DashboardView() {
 
             <div>
               <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
-                Galería de trabajos (hasta 6 imágenes)
+                Galería de trabajos (hasta 2 imágenes livianas)
               </label>
               <GalleryUploader images={gallery} onChange={setGallery} />
             </div>
