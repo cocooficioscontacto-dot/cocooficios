@@ -25,7 +25,6 @@ import {
   isPremiumVerified,
 } from '../utils/format';
 import {
-  VerifiedSealIcon,
   VerifiedPremiumBadge,
   StandardProfileBadge,
 } from './VerificationBadge';
@@ -426,8 +425,8 @@ export function HomeView() {
                     : `${visibleProfessionals.length} profesionales activos listos para ayudarte en su zona.`}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            {(searchCategory || searchCity) && (
+          {(searchCategory || searchCity) && (
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={handleResetSearch}
@@ -435,15 +434,8 @@ export function HomeView() {
               >
                 Limpiar filtros
               </button>
-            )}
-            <button
-              type="button"
-              onClick={openRequestModal}
-              className="px-4 py-2 text-sm font-semibold text-[#2042a3] dark:text-blue-300 bg-[#eef2fc] dark:bg-slate-800 rounded-lg hover:bg-[#dfe7f9] dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
-            >
-              Publicar pedido
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {filteredProfessionals.length === 0 ? (
@@ -502,14 +494,9 @@ export function HomeView() {
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start gap-1.5">
-                          <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug line-clamp-2">
-                            {pro.businessName || `${pro.firstName} ${pro.lastName}`}
-                          </h3>
-                          {premium && (
-                            <VerifiedSealIcon className="w-4.5 h-4.5 mt-0.5 shrink-0" />
-                          )}
-                        </div>
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug line-clamp-2">
+                          {pro.businessName || `${pro.firstName} ${pro.lastName}`}
+                        </h3>
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 truncate">
                           {pro.categories.join(' · ') || 'Oficios generales'}
                         </p>
