@@ -50,9 +50,9 @@ export function AboutView() {
             <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 aspect-[16/10]">
               <img
                 src={HERO_IMAGE_URL}
-                alt="Trabajador independiente en una obra residencial"
+                alt="Collage de profesionales de distintos oficios y servicios trabajando"
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-top"
+                className="w-full h-full object-cover object-center"
               />
             </div>
           </div>

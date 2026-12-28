@@ -375,10 +375,10 @@ export function HomeView() {
                 {!heroImgError ? (
                   <img
                     src={HERO_IMAGE_URL}
-                    alt="Profesional independiente realizando mediciones en una cocina moderna"
+                    alt="Collage de profesionales de distintos oficios y servicios trabajando"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgError(true)}
-                    className="w-full h-full object-cover object-top"
+                    className="w-full h-full object-cover object-center"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-[#eef2fc] to-slate-100 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center p-8 text-center">
@@ -387,13 +387,15 @@ export function HomeView() {
                     <p className="text-sm text-slate-600 dark:text-slate-300">Profesionales reales cerca tuyo</p>
                   </div>
                 )}
-                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/75 via-slate-950/30 to-transparent flex items-end p-5">
+                <div className="absolute inset-x-0 bottom-0 min-h-28 pt-10 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent flex items-end p-5">
                   <div className="text-white">
-                    <p className="text-xs font-medium text-white/85">
-                      Cruz del Eje · Villa de Soto · San Marcos Sierras · Dean Funes
-                    </p>
-                    <p className="text-sm font-bold">
-                      Trato directo y sin comisiones para clientes
+                    {cityNames.length > 0 && (
+                      <p className="text-xs font-medium text-white/90 leading-snug mb-1">
+                        {cityNames.join(' · ')}
+                      </p>
+                    )}
+                    <p className="text-sm font-bold leading-snug">
+                      Oficios y servicios de todo tipo, a un solo click.
                     </p>
                   </div>
                 </div>

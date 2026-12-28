@@ -25,7 +25,7 @@ export const ADMIN_CREDENTIALS = {
 
 export const BRAND_LOGO_URL = '/assets/aistudio/LOGO-COCO_c672a5fd.jpg';
 
-export const HERO_IMAGE_URL = '/src/assets/images/hero_tradesperson_1798318991602.jpg';
+export const HERO_IMAGE_URL = '/src/assets/images/hero_categories_collage_1798490820783.jpg';
 
 export const TRADE_IMAGES = {
   masonry: '/src/assets/images/trade_masonry_1798318992433.jpg',
