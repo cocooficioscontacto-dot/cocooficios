@@ -416,7 +416,7 @@ export function DashboardView() {
                   : currentProfessional.verificationStatus === 'Rechazado'
                     ? 'Tu CAP necesita ser reemplazado. Revisá la observación en el editor de tu perfil.'
                     : 'Ya recibimos tu CAP. Administración lo revisará para activar tu insignia Verificado Premium.'
-                : 'Cargá tu Certificado de Antecedentes Penales (CAP) en el editor de tu perfil para solicitar la insignia Verificado Premium.'}
+                : 'Cargá tu Certificado de Antecedentes Penales (CAP) en el editor de perfil para solicitar la insignia Verificado Premium y generar mayor confianza en tus clientes.'}
             </p>
 
             <button
