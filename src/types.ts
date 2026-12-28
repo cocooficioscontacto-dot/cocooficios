@@ -41,6 +41,14 @@ export interface AdminMessage {
   read: boolean;
 }
 
+export interface CapDocument {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+  uploadedAt: string; // YYYY-MM-DD
+}
+
 export interface Professional {
   id: string;
   email: string;
@@ -71,10 +79,12 @@ export interface Professional {
   adminMessages: AdminMessage[];
   reviews: Review[];
   reviewKeyword?: string; // Palabra clave (solo letras y números) para habilitar reseñas
+  capDocument?: CapDocument; // Certificado de Antecedentes Penales (CAP)
+  capReviewNote?: string; // Motivo de rechazo o nota interna de revisión
   registeredAt: string;
   onboardingCompleted: boolean;
   alertsEnabled: boolean;
-  verificationStatus: 'Verificado' | 'Pendiente' | 'No iniciado';
+  verificationStatus: 'Verificado' | 'Pendiente' | 'Rechazado' | 'No iniciado';
 }
 
 export interface Category {

@@ -20,6 +20,8 @@ import {
   BarChart3,
   CreditCard,
   ShieldCheck,
+  Store,
+  FileText,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SUGGESTED_TAGS } from '../data/seedData';
@@ -29,9 +31,15 @@ import {
   formatARS,
   formatDateES,
   getCategoryIcon,
+  isPremiumVerified,
   readImageAsDataUrl,
 } from '../utils/format';
 import { AdminAnalyticsCharts } from './AdminAnalyticsCharts';
+import {
+  VerifiedPremiumBadge,
+  StandardProfileBadge,
+} from './VerificationBadge';
+import { CapPreviewModal } from './CapPreviewModal';
 
 function CategoryImagePicker({
   imageUrl,
@@ -116,18 +124,25 @@ export function AdminView() {
     professionals,
     categories,
     cities,
+    partnerBusinesses,
     zoneSuggestions,
     subscriptionConfig,
     toggleProfessionalVisibility,
     setProfessionalSubscriptionStatus,
     toggleProfessionalTag,
     sendAdminMessage,
+    approvePremiumVerification,
+    rejectPremiumVerification,
+    revokePremiumVerification,
     addCategory,
     updateCategory,
     deleteCategory,
     addCity,
     updateCity,
     deleteCity,
+    addPartnerBusiness,
+    updatePartnerBusiness,
+    deletePartnerBusiness,
     updateSubscriptionConfig,
     showToast,
   } = useApp();
@@ -138,7 +153,7 @@ export function AdminView() {
   const [loginError, setLoginError] = useState('');
 
   // Tabs del panel principal y vista de configuración (engranaje)
-  const [activeTab, setActiveTab] = useState<'pros' | 'taxonomy' | 'settings'>('pros');
+  const [activeTab, setActiveTab] = useState<'pros' | 'taxonomy' | 'partners' | 'settings'>('pros');
   const [settingsTab, setSettingsTab] = useState<'charts' | 'subscription' | 'security'>('charts');
   const [proFilter, setProFilter] = useState('');
 
@@ -157,6 +172,9 @@ export function AdminView() {
   const [tagTargetId, setTagTargetId] = useState<string | null>(null);
   const [customTag, setCustomTag] = useState('');
 
+  // Modal vista previa CAP
+  const [capTargetId, setCapTargetId] = useState<string | null>(null);
+
   // Form categorías
   const [newCatName, setNewCatName] = useState('');
   const [newCatDesc, setNewCatDesc] = useState('');
@@ -172,6 +190,19 @@ export function AdminView() {
   const [editingCityId, setEditingCityId] = useState<string | null>(null);
   const [editCityName, setEditCityName] = useState('');
   const [editCityProv, setEditCityProv] = useState('');
+
+  // Form negocios adheridos (carteles del inicio)
+  const [newBizName, setNewBizName] = useState('');
+  const [newBizRubro, setNewBizRubro] = useState('');
+  const [newBizAddress, setNewBizAddress] = useState('');
+  const [newBizCity, setNewBizCity] = useState('');
+  const [newBizPhone, setNewBizPhone] = useState('');
+  const [editingBizId, setEditingBizId] = useState<string | null>(null);
+  const [editBizName, setEditBizName] = useState('');
+  const [editBizRubro, setEditBizRubro] = useState('');
+  const [editBizAddress, setEditBizAddress] = useState('');
+  const [editBizCity, setEditBizCity] = useState('');
+  const [editBizPhone, setEditBizPhone] = useState('');
 
   // Form suscripción
   const [price, setPrice] = useState(String(subscriptionConfig.monthlyPrice));
@@ -315,6 +346,7 @@ export function AdminView() {
 
   const messageTarget = professionals.find((p) => p.id === messageTargetId) || null;
   const tagTarget = professionals.find((p) => p.id === tagTargetId) || null;
+  const capTarget = professionals.find((p) => p.id === capTargetId) || null;
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -351,7 +383,8 @@ export function AdminView() {
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 tabular-nums">
             {professionals.length} registrados · {visibleCount} visibles ·{' '}
-            {categories.length} categorías · {cities.length} ciudades
+            {categories.length} categorías · {cities.length} ciudades ·{' '}
+            {partnerBusinesses.length} negocios
           </p>
         </div>
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
@@ -391,6 +424,7 @@ export function AdminView() {
         {[
           { id: 'pros', label: `Profesionales (${professionals.length})` },
           { id: 'taxonomy', label: 'Categorías y Ciudades' },
+          { id: 'partners', label: `Negocios (${partnerBusinesses.length})` },
         ].map((t) => (
           <button
             key={t.id}
@@ -431,7 +465,9 @@ export function AdminView() {
           </div>
 
           <div className="space-y-3">
-            {filteredPros.map((pro) => (
+            {filteredPros.map((pro) => {
+              const premium = isPremiumVerified(pro);
+              return (
               <div
                 key={pro.id}
                 className={`bg-white dark:bg-slate-900 border rounded-2xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5 ${
@@ -451,14 +487,21 @@ export function AdminView() {
                     <span className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
                       {pro.businessName}
                     </span>
-                    {pro.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="text-xs font-bold text-[#2042a3] dark:text-blue-300 bg-[#eef2fc] dark:bg-slate-800 px-2 py-0.5 rounded"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                    {premium ? (
+                      <VerifiedPremiumBadge />
+                    ) : (
+                      <StandardProfileBadge />
+                    )}
+                    {pro.tags
+                      .filter((tag) => tag !== 'Verificado')
+                      .map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-xs font-bold text-[#2042a3] dark:text-blue-300 bg-[#eef2fc] dark:bg-slate-800 px-2 py-0.5 rounded"
+                        >
+                          {tag}
+                        </span>
+                      ))}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
                     {pro.email} · Tel/WA: {pro.whatsapp || pro.phone || 'Sin dato'} ·
@@ -469,6 +512,26 @@ export function AdminView() {
                     <span className="mx-1.5 text-slate-300 dark:text-slate-600">|</span>
                     <strong>Zonas:</strong> {pro.workingZones.join(', ') || 'Sin asignar'}
                   </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+                    {pro.capDocument ? (
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>
+                          CAP cargado ({pro.capDocument.fileName}) ·{' '}
+                          {pro.verificationStatus === 'Verificado'
+                            ? 'Aprobado'
+                            : pro.verificationStatus === 'Rechazado'
+                              ? 'Rechazado'
+                              : 'Pendiente de revisión'}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500">
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Sin CAP cargado</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -513,6 +576,27 @@ export function AdminView() {
                     )}
                   </button>
 
+                  {/* Verificación CAP / Verificado Premium */}
+                  {pro.capDocument && (
+                    <button
+                      type="button"
+                      onClick={() => setCapTargetId(pro.id)}
+                      className="h-10 px-3 rounded-lg border border-[#2042a3]/30 dark:border-blue-500/40 bg-[#eef2fc] dark:bg-slate-800 text-xs font-bold text-[#2042a3] dark:text-blue-300 hover:bg-[#dfe7f9] dark:hover:bg-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Ver CAP</span>
+                    </button>
+                  )}
+                  {pro.verificationStatus === 'Verificado' && (
+                    <button
+                      type="button"
+                      onClick={() => revokePremiumVerification(pro.id)}
+                      className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-300 whitespace-nowrap"
+                    >
+                      Quitar Verificado
+                    </button>
+                  )}
+
                   {/* Etiquetas */}
                   <button
                     type="button"
@@ -548,7 +632,8 @@ export function AdminView() {
                   </a>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -879,6 +964,294 @@ export function AdminView() {
         </div>
       )}
 
+      {/* TAB 3: NEGOCIOS ADHERIDOS (carteles visibles en el inicio) */}
+      {activeTab === 'partners' && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in">
+          <datalist id="admin-partner-cities">
+            {cities.map((c) => (
+              <option key={c.id} value={c.name} />
+            ))}
+          </datalist>
+
+          {/* Alta de negocio */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newBizName.trim()) return;
+              addPartnerBusiness({
+                name: newBizName,
+                rubro: newBizRubro,
+                address: newBizAddress,
+                city: newBizCity,
+                phone: newBizPhone,
+              });
+              setNewBizName('');
+              setNewBizRubro('');
+              setNewBizAddress('');
+              setNewBizCity('');
+              setNewBizPhone('');
+            }}
+            className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-extrabold text-[#2042a3] dark:text-blue-400">
+                Agregar negocio adherido
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                Aparecerá automáticamente en la sección «Negocios que ya se sumaron» del inicio.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Nombre del comercio *
+              </label>
+              <input
+                required
+                type="text"
+                value={newBizName}
+                onChange={(e) => setNewBizName(e.target.value)}
+                placeholder="Ej: Ferretería El Tornillo"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Rubro *
+              </label>
+              <input
+                required
+                type="text"
+                value={newBizRubro}
+                onChange={(e) => setNewBizRubro(e.target.value)}
+                placeholder="Ej: Ferretería y Bulonería"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Dirección *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={newBizAddress}
+                  onChange={(e) => setNewBizAddress(e.target.value)}
+                  placeholder="Ej: Av. Sarmiento 610"
+                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Ciudad *
+                </label>
+                <input
+                  required
+                  list="admin-partner-cities"
+                  type="text"
+                  value={newBizCity}
+                  onChange={(e) => setNewBizCity(e.target.value)}
+                  placeholder="Ej: Cruz del Eje"
+                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Teléfono *
+              </label>
+              <input
+                required
+                type="text"
+                value={newBizPhone}
+                onChange={(e) => setNewBizPhone(e.target.value)}
+                placeholder="Ej: 3549-423110"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c] transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Agregar negocio</span>
+            </button>
+          </form>
+
+          {/* Listado y edición de negocios */}
+          <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <h2 className="text-lg font-extrabold text-[#2042a3] dark:text-blue-400">
+              Negocios con cartel en el inicio ({partnerBusinesses.length})
+            </h2>
+
+            {partnerBusinesses.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                Todavía no hay negocios cargados. Usá el formulario de la izquierda para sumar el primero.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {partnerBusinesses.map((biz) => (
+                  <div key={biz.id} className="py-4 first:pt-1 last:pb-1">
+                    {editingBizId === biz.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!editBizName.trim()) return;
+                          updatePartnerBusiness(biz.id, {
+                            name: editBizName,
+                            rubro: editBizRubro,
+                            address: editBizAddress,
+                            city: editBizCity,
+                            phone: editBizPhone,
+                          });
+                          setEditingBizId(null);
+                        }}
+                        className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                              Nombre del comercio *
+                            </label>
+                            <input
+                              required
+                              type="text"
+                              value={editBizName}
+                              onChange={(e) => setEditBizName(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                              Rubro *
+                            </label>
+                            <input
+                              required
+                              type="text"
+                              value={editBizRubro}
+                              onChange={(e) => setEditBizRubro(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                              Dirección *
+                            </label>
+                            <input
+                              required
+                              type="text"
+                              value={editBizAddress}
+                              onChange={(e) => setEditBizAddress(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:border-[#2042a3] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                              Ciudad *
+                            </label>
+                            <input
+                              required
+                              list="admin-partner-cities"
+                              type="text"
+                              value={editBizCity}
+                              onChange={(e) => setEditBizCity(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:border-[#2042a3] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                              Teléfono *
+                            </label>
+                            <input
+                              required
+                              type="text"
+                              value={editBizPhone}
+                              onChange={(e) => setEditBizPhone(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs tabular-nums focus:border-[#2042a3] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex gap-2 pt-1">
+                          <button
+                            type="submit"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c]"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Guardar</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingBizId(null)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-300 dark:hover:bg-slate-600"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                            <span>Cancelar</span>
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-3.5 min-w-0">
+                          <div className="w-10 h-10 rounded-lg bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <Store className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                              {biz.name}
+                            </p>
+                            <p className="text-xs font-medium text-[#2042a3] dark:text-blue-400 mt-0.5">
+                              {biz.rubro}
+                            </p>
+                            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                              {biz.address}, {biz.city}
+                            </p>
+                            <p className="text-xs font-medium text-slate-700 dark:text-slate-300 tabular-nums mt-0.5">
+                              Tel: {biz.phone}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingBizId(biz.id);
+                              setEditBizName(biz.name);
+                              setEditBizRubro(biz.rubro);
+                              setEditBizAddress(biz.address);
+                              setEditBizCity(biz.city);
+                              setEditBizPhone(biz.phone);
+                            }}
+                            className="p-2 text-slate-500 dark:text-slate-400 hover:text-[#2042a3] dark:hover:text-blue-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                            aria-label={`Editar ${biz.name}`}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deletePartnerBusiness(biz.id)}
+                            className="p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40"
+                            aria-label={`Eliminar ${biz.name}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* VISTA DEL ENGRANAJE: CONFIGURACIÓN, GRÁFICOS, SUSCRIPCIÓN Y ACCESO ADMIN */}
       {activeTab === 'settings' && (
         <section className="space-y-6 animate-fade-in">
@@ -1008,15 +1381,18 @@ export function AdminView() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    WhatsApp receptor de comprobantes
+                    WhatsApp principal del proyecto / comprobantes
                   </label>
                   <input
                     type="text"
                     value={adminWa}
                     onChange={(e) => setAdminWa(e.target.value)}
-                    placeholder="5493549412345"
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                    placeholder="https://wa.link/u357il"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                   />
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                    Podés usar un enlace directo (ej: https://wa.link/u357il) o un número con código de país.
+                  </p>
                 </div>
 
                 <div className="pt-3">
@@ -1210,8 +1586,12 @@ export function AdminView() {
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              La insignia <strong>Verificado Premium</strong> se aprueba desde el botón{' '}
+              <strong>Ver CAP</strong> una vez comprobado el certificado.
+            </p>
             <div className="flex flex-wrap gap-2">
-              {SUGGESTED_TAGS.map((tag) => {
+              {SUGGESTED_TAGS.filter((tag) => tag !== 'Verificado').map((tag) => {
                 const active = tagTarget.tags.includes(tag);
                 return (
                   <button
@@ -1263,6 +1643,26 @@ export function AdminView() {
             </div>
           </div>
         </div>
+      )}
+      {/* Modal: Vista previa y aprobación de CAP */}
+      {capTarget && capTarget.capDocument && (
+        <CapPreviewModal
+          document={capTarget.capDocument}
+          professionalName={`${capTarget.firstName} ${capTarget.lastName}`}
+          onClose={() => setCapTargetId(null)}
+          adminControls={{
+            isAccountUpToDate: capTarget.subscriptionStatus === 'Al día',
+            isAlreadyVerified: isPremiumVerified(capTarget),
+            onApprove: () => {
+              approvePremiumVerification(capTarget.id);
+              setCapTargetId(null);
+            },
+            onReject: () => {
+              rejectPremiumVerification(capTarget.id);
+              setCapTargetId(null);
+            },
+          }}
+        />
       )}
     </div>
   );

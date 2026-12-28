@@ -25,9 +25,15 @@ import {
   formatWhatsappDisplay,
   getAverageRating,
   getInitials,
+  isPremiumVerified,
   isValidReviewKeyword,
   reviewKeywordMatches,
 } from '../utils/format';
+import {
+  VerifiedSealIcon,
+  VerifiedPremiumBadge,
+  StandardProfileBadge,
+} from './VerificationBadge';
 
 export function PublicProfileView({ professionalId }: { professionalId: string }) {
   const { professionals, navigate, addReview, cities, currentProfessional } = useApp();
@@ -158,22 +164,34 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#2042a3] dark:text-blue-400 mb-1.5">
               <span>{pro.categories.join(' · ') || 'Oficios generales'}</span>
-              {pro.tags.map((tag) => (
-                <span key={tag} className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-                    ·
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                ·
+              </span>
+              {isPremiumVerified(pro) ? (
+                <VerifiedPremiumBadge size="md" />
+              ) : (
+                <StandardProfileBadge size="md" />
+              )}
+              {pro.tags
+                .filter((tag) => tag !== 'Verificado')
+                .map((tag) => (
+                  <span key={tag} className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                      ·
+                    </span>
+                    <span className="text-[#2042a3] dark:text-blue-400">{tag}</span>
                   </span>
-                  {tag === 'Verificado' && (
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#2042a3] dark:text-blue-400" />
-                  )}
-                  <span className="text-[#2042a3] dark:text-blue-400">{tag}</span>
-                </span>
-              ))}
+                ))}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {pro.businessName || `${pro.firstName} ${pro.lastName}`}
-            </h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                {pro.businessName || `${pro.firstName} ${pro.lastName}`}
+              </h1>
+              {isPremiumVerified(pro) && (
+                <VerifiedSealIcon className="w-6 h-6 sm:w-7 sm:h-7" />
+              )}
+            </div>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
               {pro.firstName} {pro.lastName}
               {pro.baseCity && ` · Base en ${pro.baseCity}`}

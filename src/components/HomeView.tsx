@@ -22,7 +22,13 @@ import {
   getCategoryIcon,
   getInitials,
   buildWhatsappUrl,
+  isPremiumVerified,
 } from '../utils/format';
+import {
+  VerifiedSealIcon,
+  VerifiedPremiumBadge,
+  StandardProfileBadge,
+} from './VerificationBadge';
 
 interface ComboboxProps {
   label: string;
@@ -213,20 +219,36 @@ export function HomeView() {
     const catQuery = searchCategory.trim().toLowerCase();
     const cityQuery = searchCity.trim().toLowerCase();
 
-    return visibleProfessionals.filter((p) => {
-      const matchesCat =
-        !catQuery ||
-        p.categories.some((c) => c.toLowerCase().includes(catQuery)) ||
-        p.businessName.toLowerCase().includes(catQuery);
+    return visibleProfessionals
+      .filter((p) => {
+        const matchesCat =
+          !catQuery ||
+          p.categories.some((c) => c.toLowerCase().includes(catQuery)) ||
+          p.businessName.toLowerCase().includes(catQuery);
 
-      // LÓGICA CLAVE: Un profesional coincide si la ciudad está en cualquiera de sus workingZones
-      const matchesCity =
-        !cityQuery ||
-        p.workingZones.some((z) => z.toLowerCase().includes(cityQuery)) ||
-        p.baseCity.toLowerCase().includes(cityQuery);
+        // LÓGICA CLAVE: Un profesional coincide si la ciudad está en cualquiera de sus workingZones
+        const matchesCity =
+          !cityQuery ||
+          p.workingZones.some((z) => z.toLowerCase().includes(cityQuery)) ||
+          p.baseCity.toLowerCase().includes(cityQuery);
 
-      return matchesCat && matchesCity;
-    });
+        return matchesCat && matchesCity;
+      })
+      .sort((a, b) => {
+        const aPrem = isPremiumVerified(a) ? 1 : 0;
+        const bPrem = isPremiumVerified(b) ? 1 : 0;
+        if (aPrem !== bPrem) return bPrem - aPrem;
+
+        const aActive = a.subscriptionStatus === 'Al día' || a.subscriptionStatus === 'Mes gratis activo' ? 1 : 0;
+        const bActive = b.subscriptionStatus === 'Al día' || b.subscriptionStatus === 'Mes gratis activo' ? 1 : 0;
+        if (aActive !== bActive) return bActive - aActive;
+
+        const aAvg = getAverageRating(a.reviews);
+        const bAvg = getAverageRating(b.reviews);
+        if (aAvg !== bAvg) return bAvg - aAvg;
+
+        return b.reviews.length - a.reviews.length;
+      });
   }, [visibleProfessionals, searchCategory, searchCity]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -392,7 +414,7 @@ export function HomeView() {
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
               {hasSearched && (searchCategory || searchCity)
                 ? 'Resultados de tu búsqueda'
-                : 'Profesionales disponibles'}
+                : 'Profesionales y servicios disponibles'}
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
               {searchCategory && searchCity
@@ -455,11 +477,15 @@ export function HomeView() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProfessionals.map((pro) => {
               const avg = getAverageRating(pro.reviews);
+              const premium = isPremiumVerified(pro);
+              const extraTag = pro.tags.find((t) => t !== 'Verificado');
               return (
                 <article
                   key={pro.id}
                   onClick={() => navigate({ page: 'profile', professionalId: pro.id })}
-                  className="surface-card surface-card-hover rounded-2xl overflow-hidden flex flex-col cursor-pointer group"
+                  className={`surface-card surface-card-hover rounded-2xl overflow-hidden flex flex-col cursor-pointer group ${
+                    premium ? 'ring-1 ring-[#2042a3]/20 dark:ring-blue-400/25' : ''
+                  }`}
                 >
                   <div className="p-6 flex-1 flex flex-col">
                     <div className="flex items-start gap-4 mb-4">
@@ -476,31 +502,44 @@ export function HomeView() {
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug line-clamp-2">
-                          {pro.businessName || `${pro.firstName} ${pro.lastName}`}
-                        </h3>
+                        <div className="flex items-start gap-1.5">
+                          <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug line-clamp-2">
+                            {pro.businessName || `${pro.firstName} ${pro.lastName}`}
+                          </h3>
+                          {premium && (
+                            <VerifiedSealIcon className="w-4.5 h-4.5 mt-0.5 shrink-0" />
+                          )}
+                        </div>
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 truncate">
                           {pro.categories.join(' · ') || 'Oficios generales'}
                         </p>
-                        <div className="flex items-center gap-1.5 mt-1.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                           {pro.reviews.length > 0 ? (
-                            <>
+                            <span className="inline-flex items-center gap-1">
                               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                               <span className="font-bold text-slate-900 dark:text-white">
                                 {avg.toFixed(1)}
                               </span>
                               <span>({pro.reviews.length})</span>
-                            </>
+                            </span>
                           ) : (
                             <span className="text-slate-500 dark:text-slate-400">Sin reseñas aún</span>
                           )}
-                          {pro.tags.length > 0 && (
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                            ·
+                          </span>
+                          {premium ? (
+                            <VerifiedPremiumBadge />
+                          ) : (
+                            <StandardProfileBadge />
+                          )}
+                          {extraTag && (
                             <>
                               <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                                 ·
                               </span>
                               <span className="font-semibold text-[#2042a3] dark:text-blue-400">
-                                {pro.tags[0]}
+                                {extraTag}
                               </span>
                             </>
                           )}

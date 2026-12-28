@@ -13,14 +13,25 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  Upload,
+  FileText,
+  Trash2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   buildWhatsappUrl,
   formatARS,
   formatDateES,
+  formatFileSize,
+  isPremiumVerified,
   isValidReviewKeyword,
+  readCapDocumentAsDataUrl,
 } from '../utils/format';
+import {
+  VerifiedPremiumBadge,
+  StandardProfileBadge,
+} from './VerificationBadge';
+import { CapPreviewModal } from './CapPreviewModal';
 import {
   ZonesMultiSelect,
   CategoriesCheckboxSelector,
@@ -76,6 +87,8 @@ export function DashboardView() {
   // Confirmación eliminar cuenta
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [copiedField, setCopiedField] = useState<'cbu' | 'alias' | 'keyword' | null>(null);
+  const [showCapPreview, setShowCapPreview] = useState(false);
+  const [uploadingCap, setUploadingCap] = useState(false);
 
   const syncFormFromProfessional = () => {
     if (!currentProfessional) return;
@@ -375,34 +388,48 @@ export function DashboardView() {
             </a>
           </section>
 
-          {/* Seguridad y Confianza */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3">
-            <div className="flex items-center gap-2.5 text-[#2042a3] dark:text-blue-400">
-              <ShieldCheck className="w-5 h-5" />
+          {/* Seguridad y Confianza — Resumen de Verificación Premium */}
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3.5">
+            <div className="flex items-center gap-2 text-[#2042a3] dark:text-blue-400">
+              <ShieldCheck className="w-5 h-5 shrink-0" />
               <h2 className="text-base font-bold">Seguridad y Confianza</h2>
             </div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Centro de Verificación
-            </p>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Estado actual:{' '}
-              <strong className="text-slate-900 dark:text-white">
-                {currentProfessional.verificationStatus}
-              </strong>
-              . Los perfiles verificados por el equipo generan mayor confianza en las
-              búsquedas.
-            </p>
-            <a
-              href={buildWhatsappUrl(
-                subscriptionConfig.adminWhatsapp,
-                `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName} y quiero solicitar la verificación de mi perfil en COCO-OFICIOS.`
+
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Insignia actual
+              </span>
+              {isPremiumVerified(currentProfessional) ? (
+                <VerifiedPremiumBadge />
+              ) : (
+                <StandardProfileBadge />
               )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex text-sm font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {currentProfessional.capDocument
+                ? currentProfessional.verificationStatus === 'Verificado' &&
+                  currentProfessional.subscriptionStatus === 'Al día'
+                  ? '¡Tu CAP está aprobado y tu cuenta al día! Figurás con prioridad en los primeros lugares.'
+                  : currentProfessional.verificationStatus === 'Rechazado'
+                    ? 'Tu CAP necesita ser reemplazado. Revisá la observación en el editor de tu perfil.'
+                    : 'Ya recibimos tu CAP. Administración lo revisará para activar tu insignia Verificado Premium.'
+                : 'Cargá tu Certificado de Antecedentes Penales (CAP) en el editor de tu perfil para solicitar la insignia Verificado Premium.'}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                document
+                  .getElementById('cap-editor-section')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+              className="inline-flex text-xs font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
             >
-              Solicitar verificación →
-            </a>
+              {currentProfessional.capDocument
+                ? 'Gestionar mi CAP en el editor →'
+                : 'Subir mi CAP en el editor →'}
+            </button>
           </section>
 
           {/* Ayuda por WhatsApp */}
@@ -676,6 +703,207 @@ export function DashboardView() {
               )}
             </div>
 
+            {/* Certificado de Antecedentes Penales (CAP) — dentro del Editor de Perfil */}
+            <div
+              id="cap-editor-section"
+              className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-5 space-y-4 scroll-mt-24"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-lg bg-[#2042a3] text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <ShieldCheck className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-[#2042a3] dark:text-blue-300">
+                      Certificado de Antecedentes Penales (CAP)
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                      Subí tu CAP para que administración lo revise. Una vez comprobado y con tu
+                      cuenta <strong>Al día</strong>, te otorgamos la insignia{' '}
+                      <strong>Verificado Premium</strong> y prioridad en los primeros lugares.
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  {isPremiumVerified(currentProfessional) ? (
+                    <VerifiedPremiumBadge />
+                  ) : (
+                    <StandardProfileBadge />
+                  )}
+                </div>
+              </div>
+
+              {currentProfessional.subscriptionStatus !== 'Al día' && (
+                <div className="px-3.5 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-medium text-amber-800 dark:text-amber-300 leading-snug">
+                  Tu cuenta figura como «{currentProfessional.subscriptionStatus}». Podés subir tu
+                  CAP ahora; cuando tu cuenta esté «Al día» y administración verifique el
+                  documento, pasarás a <strong>Verificado Premium</strong>.
+                </div>
+              )}
+
+              {currentProfessional.verificationStatus === 'Rechazado' &&
+                currentProfessional.capReviewNote && (
+                  <div className="px-3.5 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-300 leading-snug">
+                    <strong>Observación de administración:</strong>{' '}
+                    {currentProfessional.capReviewNote}
+                  </div>
+                )}
+
+              {currentProfessional.capDocument ? (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <FileText className="w-6 h-6 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {currentProfessional.capDocument.fileName}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                        {formatFileSize(currentProfessional.capDocument.sizeBytes)} · Cargado el{' '}
+                        {formatDateES(currentProfessional.capDocument.uploadedAt)}
+                      </p>
+                      <p
+                        className={`text-xs font-semibold mt-1 ${
+                          currentProfessional.verificationStatus === 'Verificado' &&
+                          currentProfessional.subscriptionStatus === 'Al día'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : currentProfessional.verificationStatus === 'Rechazado'
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-[#2042a3] dark:text-blue-400'
+                        }`}
+                      >
+                        Estado:{' '}
+                        {currentProfessional.verificationStatus === 'Verificado'
+                          ? currentProfessional.subscriptionStatus === 'Al día'
+                            ? 'Aprobado — Verificado Premium activo'
+                            : 'Aprobado (esperando cuenta «Al día»)'
+                          : currentProfessional.verificationStatus === 'Rechazado'
+                            ? 'Rechazado — subí un nuevo archivo'
+                            : 'En revisión por administración'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowCapPreview(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#2042a3] hover:text-[#2042a3] dark:hover:text-blue-400"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Ver</span>
+                    </button>
+                    <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#eef2fc] dark:bg-slate-700 text-xs font-bold text-[#2042a3] dark:text-blue-300 hover:bg-[#dfe7f9] dark:hover:bg-slate-600 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingCap ? 'Cargando...' : 'Reemplazar'}</span>
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/pdf,image/*"
+                        disabled={uploadingCap}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setUploadingCap(true);
+                          try {
+                            const doc = await readCapDocumentAsDataUrl(file);
+                            updateProfessional(currentProfessional.id, {
+                              capDocument: doc,
+                              verificationStatus: 'Pendiente',
+                              capReviewNote: undefined,
+                              tags: currentProfessional.tags.filter((t) => t !== 'Verificado'),
+                            });
+                            showToast('CAP actualizado. Quedó pendiente de revisión por administración.');
+                          } catch (err) {
+                            showToast(
+                              err instanceof Error ? err.message : 'No se pudo cargar el archivo.',
+                              'error'
+                            );
+                          } finally {
+                            setUploadingCap(false);
+                            e.target.value = '';
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateProfessional(currentProfessional.id, {
+                          capDocument: undefined,
+                          verificationStatus: 'No iniciado',
+                          capReviewNote: undefined,
+                          tags: currentProfessional.tags.filter((t) => t !== 'Verificado'),
+                        });
+                        showToast('Certificado eliminado de tu perfil.', 'info');
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-red-200 dark:border-red-900 bg-white dark:bg-slate-900 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Eliminar</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-[#2042a3] dark:hover:border-blue-400 bg-white dark:bg-slate-900 px-5 py-6 text-center cursor-pointer transition-colors">
+                  <Upload className="w-7 h-7 text-[#2042a3] dark:text-blue-400" />
+                  <div>
+                    <p className="text-sm font-bold text-[#2042a3] dark:text-blue-400">
+                      {uploadingCap
+                        ? 'Cargando documento...'
+                        : 'Hacé clic para cargar tu Certificado de Antecedentes Penales (CAP)'}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      Formatos admitidos: PDF, JPG, PNG, WebP, DOC o DOCX · Máx. 2,5 MB
+                    </p>
+                  </div>
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/pdf,image/*"
+                    disabled={uploadingCap}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadingCap(true);
+                      try {
+                        const doc = await readCapDocumentAsDataUrl(file);
+                        updateProfessional(currentProfessional.id, {
+                          capDocument: doc,
+                          verificationStatus: 'Pendiente',
+                          capReviewNote: undefined,
+                        });
+                        showToast(
+                          'CAP cargado correctamente. Administración lo revisará para otorgarte Verificado Premium.'
+                        );
+                      } catch (err) {
+                        showToast(
+                          err instanceof Error ? err.message : 'No se pudo cargar el archivo.',
+                          'error'
+                        );
+                      } finally {
+                        setUploadingCap(false);
+                        e.target.value = '';
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>Este documento es privado: solo lo ves vos y el administrador.</span>
+                <a
+                  href={buildWhatsappUrl(
+                    subscriptionConfig.adminWhatsapp,
+                    `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName} y ya cargué mi CAP para solicitar la insignia Verificado Premium en COCO-OFICIOS.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
+                >
+                  Consultar por WhatsApp →
+                </a>
+              </div>
+            </div>
+
             <div className="pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
@@ -860,6 +1088,14 @@ export function DashboardView() {
             </div>
           </div>
         </div>
+      )}
+      {/* Modal vista previa de CAP */}
+      {showCapPreview && currentProfessional.capDocument && (
+        <CapPreviewModal
+          document={currentProfessional.capDocument}
+          professionalName={`${currentProfessional.firstName} ${currentProfessional.lastName}`}
+          onClose={() => setShowCapPreview(false)}
+        />
       )}
     </div>
   );

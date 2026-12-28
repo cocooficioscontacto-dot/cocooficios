@@ -120,6 +120,9 @@ interface AppContextValue {
   toggleProfessionalTag: (id: string, tag: string) => void;
   sendAdminMessage: (id: string, text: string) => void;
   markAdminMessagesRead: (id: string) => void;
+  approvePremiumVerification: (id: string) => void;
+  rejectPremiumVerification: (id: string, reason?: string) => void;
+  revokePremiumVerification: (id: string) => void;
 
   addCategory: (name: string, description: string, iconName?: string, imageUrl?: string) => void;
   updateCategory: (id: string, name: string, description: string, imageUrl?: string) => void;
@@ -128,6 +131,10 @@ interface AppContextValue {
   addCity: (name: string, province: string) => void;
   updateCity: (id: string, name: string, province: string) => void;
   deleteCity: (id: string) => void;
+
+  addPartnerBusiness: (data: Omit<PartnerBusiness, 'id'>) => void;
+  updatePartnerBusiness: (id: string, data: Omit<PartnerBusiness, 'id'>) => void;
+  deletePartnerBusiness: (id: string) => void;
 
   updateSubscriptionConfig: (patch: Partial<SubscriptionConfig>) => void;
 
@@ -161,12 +168,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [requests, setRequests] = useState<ServiceRequest[]>(() =>
     loadJson(STORAGE_KEYS.requests, INITIAL_REQUESTS)
   );
-  const [partnerBusinesses] = useState<PartnerBusiness[]>(() =>
+  const [partnerBusinesses, setPartnerBusinesses] = useState<PartnerBusiness[]>(() =>
     loadJson(STORAGE_KEYS.partners, INITIAL_PARTNER_BUSINESSES)
   );
-  const [subscriptionConfig, setSubscriptionConfig] = useState<SubscriptionConfig>(() =>
-    loadJson(STORAGE_KEYS.subscription, DEFAULT_SUBSCRIPTION_CONFIG)
-  );
+  const [subscriptionConfig, setSubscriptionConfig] = useState<SubscriptionConfig>(() => {
+    const stored = loadJson(STORAGE_KEYS.subscription, DEFAULT_SUBSCRIPTION_CONFIG);
+    const wa = (stored.adminWhatsapp || '').trim();
+    if (!wa || wa === '5493549412345') {
+      return { ...stored, adminWhatsapp: DEFAULT_SUBSCRIPTION_CONFIG.adminWhatsapp };
+    }
+    return stored;
+  });
   const [zoneSuggestions, setZoneSuggestions] = useState<ZoneSuggestion[]>(() =>
     loadJson(STORAGE_KEYS.suggestions, [])
   );
@@ -220,6 +232,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.requests, JSON.stringify(requests));
   }, [requests]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.partners, JSON.stringify(partnerBusinesses));
+  }, [partnerBusinesses]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.subscription, JSON.stringify(subscriptionConfig));
@@ -546,7 +562,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const toggleProfessionalTag = useCallback((id: string, tag: string) => {
     const cleanTag = tag.trim();
-    if (!cleanTag) return;
+    if (!cleanTag || cleanTag.toLowerCase() === 'verificado') return;
     setProfessionals((prev) =>
       prev.map((p) => {
         if (p.id !== id) return p;
@@ -554,8 +570,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return {
           ...p,
           tags: exists ? p.tags.filter((t) => t !== cleanTag) : [...p.tags, cleanTag],
-          verificationStatus:
-            cleanTag === 'Verificado' ? (exists ? 'Pendiente' : 'Verificado') : p.verificationStatus,
         };
       })
     );
@@ -597,6 +611,83 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       )
     );
   }, []);
+
+  const approvePremiumVerification = useCallback(
+    (id: string) => {
+      setProfessionals((prev) =>
+        prev.map((p) => {
+          if (p.id !== id) return p;
+          if (!p.capDocument || p.subscriptionStatus !== 'Al día') return p;
+          const nextTags = p.tags.includes('Verificado') ? p.tags : [...p.tags, 'Verificado'];
+          return {
+            ...p,
+            verificationStatus: 'Verificado',
+            capReviewNote: undefined,
+            tags: nextTags,
+            adminMessages: [
+              {
+                id: generateId('msg'),
+                text: '¡Felicitaciones! Revisamos tu Certificado de Antecedentes Penales (CAP) y tu perfil ya cuenta con la insignia Verificado Premium con prioridad en las búsquedas.',
+                date: new Date().toISOString().slice(0, 10),
+                read: false,
+              },
+              ...p.adminMessages,
+            ],
+          };
+        })
+      );
+      showToast('Profesional promovido a Verificado Premium.');
+    },
+    [showToast]
+  );
+
+  const rejectPremiumVerification = useCallback(
+    (id: string, reason?: string) => {
+      const note =
+        reason?.trim() ||
+        'No pudimos validar tu Certificado de Antecedentes Penales (CAP). Revisá que sea legible, esté vigente y volvé a subirlo desde tu panel.';
+      setProfessionals((prev) =>
+        prev.map((p) => {
+          if (p.id !== id) return p;
+          return {
+            ...p,
+            verificationStatus: 'Rechazado',
+            capReviewNote: note,
+            tags: p.tags.filter((t) => t !== 'Verificado'),
+            adminMessages: [
+              {
+                id: generateId('msg'),
+                text: `Revisión de CAP: ${note}`,
+                date: new Date().toISOString().slice(0, 10),
+                read: false,
+              },
+              ...p.adminMessages,
+            ],
+          };
+        })
+      );
+      showToast('Se rechazó el CAP y se envió un aviso al profesional.', 'info');
+    },
+    [showToast]
+  );
+
+  const revokePremiumVerification = useCallback(
+    (id: string) => {
+      setProfessionals((prev) =>
+        prev.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                verificationStatus: 'Pendiente',
+                tags: p.tags.filter((t) => t !== 'Verificado'),
+              }
+            : p
+        )
+      );
+      showToast('Se quitó la insignia Verificado Premium del perfil.', 'info');
+    },
+    [showToast]
+  );
 
   const addCategory = useCallback(
     (name: string, description: string, iconName = 'Wrench', imageUrl?: string) => {
@@ -706,6 +797,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [showToast]
   );
 
+  const addPartnerBusiness = useCallback(
+    (data: Omit<PartnerBusiness, 'id'>) => {
+      const cleanName = data.name.trim();
+      if (!cleanName) return;
+      setPartnerBusinesses((prev) => [
+        ...prev,
+        {
+          id: generateId('biz'),
+          name: cleanName,
+          rubro: data.rubro.trim(),
+          city: data.city.trim(),
+          address: data.address.trim(),
+          phone: data.phone.trim(),
+        },
+      ]);
+      showToast(`Negocio "${cleanName}" agregado al inicio.`);
+    },
+    [showToast]
+  );
+
+  const updatePartnerBusiness = useCallback(
+    (id: string, data: Omit<PartnerBusiness, 'id'>) => {
+      const cleanName = data.name.trim();
+      if (!cleanName) return;
+      setPartnerBusinesses((prev) =>
+        prev.map((biz) =>
+          biz.id === id
+            ? {
+                ...biz,
+                name: cleanName,
+                rubro: data.rubro.trim(),
+                city: data.city.trim(),
+                address: data.address.trim(),
+                phone: data.phone.trim(),
+              }
+            : biz
+        )
+      );
+      showToast('Negocio actualizado.');
+    },
+    [showToast]
+  );
+
+  const deletePartnerBusiness = useCallback(
+    (id: string) => {
+      setPartnerBusinesses((prev) => prev.filter((biz) => biz.id !== id));
+      showToast('Negocio eliminado.', 'info');
+    },
+    [showToast]
+  );
+
   const updateSubscriptionConfig = useCallback(
     (patch: Partial<SubscriptionConfig>) => {
       setSubscriptionConfig((prev) => ({ ...prev, ...patch }));
@@ -756,12 +898,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleProfessionalTag,
         sendAdminMessage,
         markAdminMessagesRead,
+        approvePremiumVerification,
+        rejectPremiumVerification,
+        revokePremiumVerification,
         addCategory,
         updateCategory,
         deleteCategory,
         addCity,
         updateCity,
         deleteCity,
+        addPartnerBusiness,
+        updatePartnerBusiness,
+        deletePartnerBusiness,
         updateSubscriptionConfig,
         legalModal,
         setLegalModal,

@@ -24,14 +24,21 @@ export function formatARS(amount: number): string {
 
 export function cleanPhoneForWa(raw: string): string {
   const digits = raw.replace(/\D/g, '');
-  if (!digits) return '5493549412345';
+  if (!digits) return '';
   if (digits.startsWith('549')) return digits;
   if (digits.startsWith('54')) return digits;
   return `549${digits}`;
 }
 
-export function buildWhatsappUrl(phone: string, text?: string): string {
-  const clean = cleanPhoneForWa(phone);
+export function buildWhatsappUrl(phoneOrUrl: string, text?: string): string {
+  const trimmed = (phoneOrUrl || '').trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  const clean = cleanPhoneForWa(trimmed);
+  if (!clean) {
+    return 'https://wa.link/u357il';
+  }
   const query = text ? `?text=${encodeURIComponent(text)}` : '';
   return `https://wa.me/${clean}${query}`;
 }
@@ -161,6 +168,83 @@ export function readImageAsDataUrl(file: File, maxDimension = 960): Promise<stri
         resolve(canvas.toDataURL('image/jpeg', 0.8));
       };
       img.src = result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export function isPremiumVerified(pro: {
+  verificationStatus: string;
+  subscriptionStatus: string;
+  capDocument?: { dataUrl?: string };
+}): boolean {
+  return (
+    pro.verificationStatus === 'Verificado' &&
+    pro.subscriptionStatus === 'Al día' &&
+    Boolean(pro.capDocument?.dataUrl)
+  );
+}
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+const ALLOWED_CAP_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.doc', '.docx'];
+const MAX_CAP_BYTES = 2.5 * 1024 * 1024; // 2.5 MB para almacenamiento seguro en navegador
+
+export function readCapDocumentAsDataUrl(file: File): Promise<{
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+  uploadedAt: string;
+}> {
+  const lowerName = file.name.toLowerCase();
+  const hasAllowedExt = ALLOWED_CAP_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+  const isImage = file.type.startsWith('image/');
+  const isPdf = file.type === 'application/pdf' || lowerName.endsWith('.pdf');
+  const isDoc =
+    lowerName.endsWith('.doc') ||
+    lowerName.endsWith('.docx') ||
+    file.type.includes('wordprocessingml') ||
+    file.type === 'application/msword';
+
+  if (!hasAllowedExt && !isImage && !isPdf && !isDoc) {
+    return Promise.reject(
+      new Error('Formato no admitido. Subí un archivo PDF, JPG, PNG, WebP, DOC o DOCX.')
+    );
+  }
+
+  if (file.size > MAX_CAP_BYTES) {
+    return Promise.reject(
+      new Error('El archivo supera el máximo permitido de 2,5 MB. Probá comprimirlo.')
+    );
+  }
+
+  if (isImage) {
+    return readImageAsDataUrl(file, 1400).then((dataUrl) => ({
+      fileName: file.name,
+      mimeType: 'image/jpeg',
+      sizeBytes: Math.round((dataUrl.length * 3) / 4),
+      dataUrl,
+      uploadedAt: new Date().toISOString().slice(0, 10),
+    }));
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer el documento.'));
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      resolve({
+        fileName: file.name,
+        mimeType: file.type || (isPdf ? 'application/pdf' : 'application/octet-stream'),
+        sizeBytes: file.size,
+        dataUrl,
+        uploadedAt: new Date().toISOString().slice(0, 10),
+      });
     };
     reader.readAsDataURL(file);
   });

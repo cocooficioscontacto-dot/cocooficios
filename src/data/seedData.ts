@@ -73,7 +73,7 @@ export const DEFAULT_SUBSCRIPTION_CONFIG: SubscriptionConfig = {
   alias: 'COCO.OFICIOS.OK',
   accountHolder: 'SANZ-MUR DESARROLLO — COCO OFICIOS',
   bankName: 'Mercado Pago / Banco Nación',
-  adminWhatsapp: '5493549412345',
+  adminWhatsapp: 'https://wa.link/u357il',
   dueWindowText: 'del 1 al 10 de cada mes',
 };
 
