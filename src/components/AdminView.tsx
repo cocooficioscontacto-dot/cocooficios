@@ -23,6 +23,8 @@ import {
   Store,
   FileText,
   Database,
+  Clock,
+  Mail,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PRIMARY_ADMIN_EMAIL } from '../lib/firebase';
@@ -30,9 +32,11 @@ import { SUGGESTED_TAGS } from '../data/seedData';
 import { SubscriptionStatus } from '../types';
 import {
   buildWhatsappUrl,
+  buildTrialExpiredMailtoUrl,
   formatARS,
   formatDateES,
   getCategoryIcon,
+  getFreeTrialStatus,
   isPremiumVerified,
   readImageAsDataUrl,
 } from '../utils/format';
@@ -598,7 +602,10 @@ export function AdminView() {
                   <a
                     href={buildWhatsappUrl(
                       pro.whatsapp || pro.phone,
-                      `Hola ${pro.firstName}! Te escribimos desde la administración de COCO-OFICIOS.`
+                      pro.subscriptionStatus === 'Pendiente' &&
+                        getFreeTrialStatus(pro.registeredAt).isExpired
+                        ? `Hola ${pro.firstName}! Te escribimos de COCO OFICIOS para avisarte que se cumplió tu mes de prueba gratis y tu perfil pasó a modo invisible. Para volver a figurar visible, envianos tu comprobante de pago por acá y apenas lo recibamos te reactivamos.`
+                        : `Hola ${pro.firstName}! Te escribimos desde la administración de COCO-OFICIOS.`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -607,6 +614,59 @@ export function AdminView() {
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>WhatsApp</span>
                   </a>
+
+                  {/* Contador de días del mes gratis (o aviso email si venció) */}
+                  {(() => {
+                    const trial = getFreeTrialStatus(pro.registeredAt);
+                    if (pro.subscriptionStatus === 'Mes gratis activo') {
+                      const tone = trial.isExpired
+                        ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+                        : trial.daysRemaining <= 7
+                          ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
+                      return (
+                        <span
+                          title={
+                            trial.expiresAtIso
+                              ? `Vence el ${formatDateES(trial.expiresAtIso)}`
+                              : 'Contador de 30 días de prueba gratis'
+                          }
+                          className={`h-10 px-3 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap ${tone}`}
+                        >
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {trial.isExpired
+                              ? '0 días · Vencido'
+                              : `${trial.daysRemaining} ${trial.daysRemaining === 1 ? 'día' : 'días'}`}
+                          </span>
+                        </span>
+                      );
+                    }
+                    if (pro.subscriptionStatus === 'Pendiente' && trial.isExpired) {
+                      return (
+                        <>
+                          <span
+                            title={`Mes gratis finalizado el ${formatDateES(trial.expiresAtIso)}`}
+                            className="h-10 px-3 rounded-lg border bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                          >
+                            <Clock className="w-3.5 h-3.5 shrink-0" />
+                            <span>Mes vencido</span>
+                          </span>
+                          {pro.email && (
+                            <a
+                              href={buildTrialExpiredMailtoUrl(pro.email, pro.firstName)}
+                              title={`Enviar aviso por email a ${pro.email}`}
+                              className="h-10 px-3 rounded-lg border border-red-200 dark:border-red-900 bg-white dark:bg-slate-800 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center gap-1.5 whitespace-nowrap"
+                            >
+                              <Mail className="w-3.5 h-3.5 shrink-0" />
+                              <span>Email</span>
+                            </a>
+                          )}
+                        </>
+                      );
+                    }
+                    return null;
+                  })()}
                 </div>
               </div>
               );

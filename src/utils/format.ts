@@ -275,3 +275,48 @@ export function readCapDocumentAsDataUrl(file: File): Promise<{
     reader.readAsDataURL(file);
   });
 }
+
+export const FREE_TRIAL_DAYS = 30;
+
+export const TRIAL_EXPIRED_MESSAGE =
+  'Se cumplió tu mes de prueba gratis en COCO OFICIOS. Tu perfil pasó automáticamente a modo invisible en las búsquedas. Para volver a figurar visible en la página, enviá tu comprobante de pago por WhatsApp o por correo electrónico y apenas lo recibamos reactivaremos tu cuenta.';
+
+export function getFreeTrialStatus(registeredAt: string): {
+  daysElapsed: number;
+  daysRemaining: number;
+  isExpired: boolean;
+  expiresAtIso: string;
+} {
+  const parts = (registeredAt || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return {
+      daysElapsed: 0,
+      daysRemaining: FREE_TRIAL_DAYS,
+      isExpired: false,
+      expiresAtIso: '',
+    };
+  }
+  const [y, m, d] = parts;
+  const startUtc = Date.UTC(y, m - 1, d);
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const daysElapsed = Math.max(0, Math.floor((todayUtc - startUtc) / msPerDay));
+  const daysRemaining = Math.max(0, FREE_TRIAL_DAYS - daysElapsed);
+  const expiresDate = new Date(startUtc + FREE_TRIAL_DAYS * msPerDay);
+  const expiresAtIso = expiresDate.toISOString().slice(0, 10);
+
+  return {
+    daysElapsed,
+    daysRemaining,
+    isExpired: daysRemaining === 0,
+    expiresAtIso,
+  };
+}
+
+export function buildTrialExpiredMailtoUrl(email: string, firstName: string): string {
+  const subject = 'Se cumplió tu mes de prueba gratis en COCO OFICIOS';
+  const body = `Hola ${firstName || ''},\n\n${TRIAL_EXPIRED_MESSAGE}\n\nWhatsApp de contacto: https://wa.link/u357il\nEmail: cocooficios.contacto@gmail.com\n\nSaludos,\nEquipo COCO OFICIOS`;
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+

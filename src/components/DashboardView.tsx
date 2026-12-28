@@ -16,6 +16,7 @@ import {
   Upload,
   FileText,
   Trash2,
+  Clock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -23,6 +24,7 @@ import {
   formatARS,
   formatDateES,
   formatFileSize,
+  getFreeTrialStatus,
   isPremiumVerified,
   isValidReviewKeyword,
   readCapDocumentAsDataUrl,
@@ -214,8 +216,68 @@ export function DashboardView() {
         ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
         : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-800 dark:text-red-300';
 
+  const trialStatus = getFreeTrialStatus(currentProfessional.registeredAt);
+  const showTrialExpiredBanner =
+    (currentProfessional.subscriptionStatus === 'Mes gratis activo' && trialStatus.isExpired) ||
+    (currentProfessional.subscriptionStatus === 'Pendiente' &&
+      !currentProfessional.visible &&
+      trialStatus.isExpired);
+  const showTrialCountdownBanner =
+    currentProfessional.subscriptionStatus === 'Mes gratis activo' && !trialStatus.isExpired;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-fade-in space-y-8">
+      {/* Aviso de mes de prueba gratis vencido o por vencer */}
+      {showTrialExpiredBanner && (
+        <div className="rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-sm text-red-900 dark:text-red-200">
+              <p className="font-extrabold">Se cumplió tu mes de prueba gratis</p>
+              <p className="text-xs leading-relaxed text-red-800 dark:text-red-300">
+                Tu perfil pasó automáticamente a <strong>modo invisible</strong> en las búsquedas.
+                Para volver a figurar visible en COCO OFICIOS, enviá tu comprobante de pago por
+                WhatsApp o correo electrónico y lo reactivamos apenas lo recibamos.
+              </p>
+            </div>
+          </div>
+          <a
+            href={buildWhatsappUrl(
+              subscriptionConfig.adminWhatsapp,
+              `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName}. Se cumplió mi mes de prueba gratis en COCO OFICIOS y envío mi comprobante de pago para reactivar mi perfil.`
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span>Enviar comprobante</span>
+          </a>
+        </div>
+      )}
+
+      {showTrialCountdownBanner && (
+        <div
+          className={`rounded-2xl border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm ${
+            trialStatus.daysRemaining <= 7
+              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+              : 'bg-[#eef2fc] dark:bg-slate-800/80 border-[#2042a3]/20 dark:border-blue-500/30 text-[#2042a3] dark:text-blue-300'
+          }`}
+        >
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <Clock className="w-4 h-4 shrink-0" />
+            <span>
+              Te {trialStatus.daysRemaining === 1 ? 'queda' : 'quedan'}{' '}
+              <strong className="tabular-nums">
+                {trialStatus.daysRemaining} {trialStatus.daysRemaining === 1 ? 'día' : 'días'}
+              </strong>{' '}
+              de tu mes de prueba gratis
+              {trialStatus.expiresAtIso ? ` (vence el ${formatDateES(trialStatus.expiresAtIso)})` : ''}.
+            </span>
+          </span>
+        </div>
+      )}
+
       {/* Mensajes internos del Administrador */}
       {currentProfessional.adminMessages.length > 0 && unreadMessages.length > 0 && (
         <div className="rounded-2xl bg-[#eef2fc] dark:bg-slate-800/80 border border-[#2042a3]/25 dark:border-blue-500/30 p-5 space-y-3">

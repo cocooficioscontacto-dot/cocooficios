@@ -42,7 +42,7 @@ import {
   INITIAL_PROFESSIONALS,
   INITIAL_REQUESTS,
 } from '../data/seedData';
-import { generateId } from '../utils/format';
+import { generateId, getFreeTrialStatus, TRIAL_EXPIRED_MESSAGE } from '../utils/format';
 import { hashReviewKeyword } from '../utils/hash';
 import {
   auth,
@@ -506,7 +506,64 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         })
       );
 
-      setProfessionals(prosWithPrivate);
+      let expiredCount = 0;
+      const updatedPros = await Promise.all(
+        prosWithPrivate.map(async (pro) => {
+          if (
+            pro.subscriptionStatus === 'Mes gratis activo' &&
+            getFreeTrialStatus(pro.registeredAt).isExpired
+          ) {
+            const hasExpiredNotice = pro.adminMessages.some((m) =>
+              m.text.includes('Se cumplió tu mes de prueba gratis')
+            );
+            const nextMessages = hasExpiredNotice
+              ? pro.adminMessages
+              : [
+                  {
+                    id: generateId('msg'),
+                    text: TRIAL_EXPIRED_MESSAGE,
+                    date: new Date().toISOString().slice(0, 10),
+                    read: false,
+                  },
+                  ...pro.adminMessages,
+                ].slice(0, 50);
+
+            try {
+              await updateDoc(doc(db, 'professionals', pro.id), {
+                visible: false,
+                subscriptionStatus: 'Pendiente',
+              });
+              if (!hasExpiredNotice) {
+                await updateDoc(doc(db, 'professionals', pro.id, 'private', 'account'), {
+                  adminMessages: nextMessages,
+                });
+              }
+              expiredCount += 1;
+              return {
+                ...pro,
+                visible: false,
+                subscriptionStatus: 'Pendiente' as SubscriptionStatus,
+                adminMessages: nextMessages,
+              };
+            } catch (err) {
+              console.error('Error al vencer mes gratis de', pro.id, err);
+              return pro;
+            }
+          }
+          return pro;
+        })
+      );
+
+      if (expiredCount > 0) {
+        showToast(
+          expiredCount === 1
+            ? '1 profesional cumplió su mes gratis, pasó a modo invisible y recibió el aviso en su perfil.'
+            : `${expiredCount} profesionales cumplieron su mes gratis, pasaron a modo invisible y recibieron el aviso en su perfil.`,
+          'info'
+        );
+      }
+
+      setProfessionals(updatedPros);
       setRequests(
         reqSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceRequest, 'id'>) }))
       );
@@ -516,7 +573,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, 'admin-load');
     }
-  }, []);
+  }, [showToast]);
 
   const loadSignedInProfessional = useCallback(async (user: User) => {
     try {
