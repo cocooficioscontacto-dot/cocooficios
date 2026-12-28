@@ -221,8 +221,14 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const ADMIN_HASH_ROUTE = '#/panel-coco-admin';
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [route, setRoute] = useState<AppRoute>({ page: 'home' });
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window !== 'undefined' && window.location.hash === ADMIN_HASH_ROUTE
+      ? { page: 'admin' }
+      : { page: 'home' }
+  );
   const [searchCategory, setSearchCategory] = useState('');
   const [searchCity, setSearchCity] = useState('');
   const [shouldScrollToResults, setShouldScrollToResults] = useState(false);
@@ -287,7 +293,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  useEffect(() => {
+    const syncFromHash = () => {
+      if (window.location.hash === ADMIN_HASH_ROUTE) {
+        setRoute({ page: 'admin' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
+
   const navigate = useCallback((next: AppRoute) => {
+    if (next.page === 'admin') {
+      if (window.location.hash !== ADMIN_HASH_ROUTE) {
+        window.history.replaceState(null, '', ADMIN_HASH_ROUTE);
+      }
+    } else if (window.location.hash === ADMIN_HASH_ROUTE) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     setRoute(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -640,10 +664,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             user.email?.toLowerCase() !== PRIMARY_ADMIN_EMAIL.toLowerCase()
           ) {
             await signOut(auth);
-            showToast(
-              `Solo la cuenta autorizada (${PRIMARY_ADMIN_EMAIL}) puede ingresar al panel de administración.`,
-              'error'
-            );
+            showToast('Esta cuenta no tiene autorización para acceder.', 'error');
             return;
           }
           setIsAdminAuthenticated(true);
@@ -754,6 +775,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const logoutAdmin = useCallback(async () => {
     await signOut(auth);
     setIsAdminAuthenticated(false);
+    if (window.location.hash === ADMIN_HASH_ROUTE) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     setRoute({ page: 'home' });
     showToast('Saliste del Panel de Administrador.', 'info');
   }, [showToast]);

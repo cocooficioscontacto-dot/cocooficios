@@ -1,4 +1,4 @@
-import { Lock, Instagram, Facebook, MessageCircle, Mail } from 'lucide-react';
+import { Instagram, Facebook, MessageCircle, Mail } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from './BrandLogo';
 import { buildWhatsappUrl } from '../utils/format';
@@ -144,21 +144,10 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="pt-6 flex items-center justify-between gap-4">
+        <div className="pt-6 flex items-center justify-center sm:justify-start">
           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
             copyright © 2026 SANZ-MUR DESARROLLO. TODOS LOS DERECHOS RESERVADOS.
           </p>
-
-          {/* Acceso oculto al Panel de Administrador */}
-          <button
-            type="button"
-            onClick={() => navigate({ page: 'admin' })}
-            className="p-1.5 text-slate-300 dark:text-slate-700 hover:text-slate-500 dark:hover:text-slate-400 transition-colors rounded"
-            title=""
-            aria-label="Acceso restringido"
-          >
-            <Lock className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
     </footer>
