@@ -445,23 +445,16 @@ export function HomeView() {
               No encontramos profesionales con ese filtro por ahora
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto mb-6">
-              Probá limpiando los filtros o publicá un pedido gratuito para que los
-              profesionales disponibles en tu zona puedan contactarte.
+              Probá limpiando los filtros para explorar todos los profesionales disponibles en la
+              plataforma.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={handleResetSearch}
-                className="px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-              >
-                Ver todos
-              </button>
-              <button
-                type="button"
-                onClick={openRequestModal}
                 className="px-5 py-2.5 text-sm font-semibold text-white bg-[#2042a3] rounded-lg hover:bg-[#17317c] transition-colors"
               >
-                Publicar un pedido
+                Ver todos
               </button>
             </div>
           </div>
@@ -632,7 +625,7 @@ export function HomeView() {
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug">
                       {cat.name}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed break-words">
                       {cat.description}
                     </p>
                   </div>
