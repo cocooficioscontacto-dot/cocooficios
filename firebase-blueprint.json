@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Autorized administrator UID record for RBAC.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "grantedAt": { "type": "string", "maxLength": 30 }
+      },
+      "required": ["email", "grantedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Trade or service category displayed on the home page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "iconName": { "type": "string", "maxLength": 40 },
+        "imageUrl": { "type": "string", "maxLength": 300000 }
+      },
+      "required": ["name", "description", "iconName"]
+    },
+    "City": {
+      "title": "City",
+      "description": "Supported locality or coverage zone.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "province": { "type": "string", "minLength": 1, "maxLength": 80 }
+      },
+      "required": ["name", "province"]
+    },
+    "PartnerBusiness": {
+      "title": "PartnerBusiness",
+      "description": "Partner local shop displaying the COCO-OFICIOS sign.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "rubro": { "type": "string", "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["name", "rubro", "city", "address", "phone"]
+    },
+    "SubscriptionConfig": {
+      "title": "SubscriptionConfig",
+      "description": "Global monthly fee, bank transfer details, and official WhatsApp link.",
+      "type": "object",
+      "properties": {
+        "monthlyPrice": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "cbu": { "type": "string", "maxLength": 40 },
+        "alias": { "type": "string", "maxLength": 80 },
+        "accountHolder": { "type": "string", "maxLength": 120 },
+        "bankName": { "type": "string", "maxLength": 100 },
+        "adminWhatsapp": { "type": "string", "maxLength": 120 },
+        "dueWindowText": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["monthlyPrice", "currency", "cbu", "alias", "accountHolder", "bankName", "adminWhatsapp", "dueWindowText"]
+    },
+    "Professional": {
+      "title": "Professional",
+      "description": "Public profile of an independent tradesperson (no PII email/private phone/CAP bytes).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "firstName": { "type": "string", "maxLength": 60 },
+        "lastName": { "type": "string", "maxLength": 60 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "bio": { "type": "string", "maxLength": 1200 },
+        "baseCity": { "type": "string", "maxLength": 80 },
+        "workingZones": { "type": "array" },
+        "categories": { "type": "array" },
+        "profileImage": { "type": "string", "maxLength": 250000 },
+        "gallery": { "type": "array" },
+        "address": { "type": "string", "maxLength": 200 },
+        "schedules": { "type": "array" },
+        "paymentMethods": { "type": "array" },
+        "budgetPolicy": { "type": "string", "maxLength": 100 },
+        "issuesInvoice": { "type": "boolean" },
+        "service24h": { "type": "boolean" },
+        "instagram": { "type": "string", "maxLength": 120 },
+        "facebook": { "type": "string", "maxLength": 120 },
+        "visible": { "type": "boolean" },
+        "subscriptionStatus": { "type": "string", "enum": ["Mes gratis activo", "Al día", "Pendiente", "Pausada"] },
+        "tags": { "type": "array" },
+        "reviewKeywordHash": { "type": "string", "maxLength": 64 },
+        "reviewKeywordEnabled": { "type": "boolean" },
+        "hasCapDocument": { "type": "boolean" },
+        "capUploadedAt": { "type": "string", "maxLength": 20 },
+        "registeredAt": { "type": "string", "maxLength": 20 },
+        "onboardingCompleted": { "type": "boolean" },
+        "alertsEnabled": { "type": "boolean" },
+        "verificationStatus": { "type": "string", "enum": ["Verificado", "Pendiente", "Rechazado", "No iniciado"] },
+        "reviewCount": { "type": "number" },
+        "reviewSum": { "type": "number" }
+      },
+      "required": ["ownerUid", "firstName", "lastName", "whatsapp", "businessName", "bio", "baseCity", "workingZones", "categories", "gallery", "address", "schedules", "paymentMethods", "budgetPolicy", "issuesInvoice", "service24h", "instagram", "facebook", "visible", "subscriptionStatus", "tags", "reviewKeywordEnabled", "hasCapDocument", "registeredAt", "onboardingCompleted", "alertsEnabled", "verificationStatus", "reviewCount", "reviewSum"]
+    },
+    "ProfessionalPrivateAccount": {
+      "title": "ProfessionalPrivateAccount",
+      "description": "Private PII and internal admin messages for a professional (owner & admin only).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "reviewKeyword": { "type": "string", "maxLength": 40 },
+        "adminMessages": { "type": "array" },
+        "capReviewNote": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["ownerUid", "email", "phone", "adminMessages"]
+    },
+    "CapDocument": {
+      "title": "CapDocument",
+      "description": "Criminal record certificate (CAP) stored privately for admin verification only.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "sizeBytes": { "type": "number" },
+        "dataUrl": { "type": "string", "maxLength": 950000 },
+        "uploadedAt": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["ownerUid", "fileName", "mimeType", "sizeBytes", "dataUrl", "uploadedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified client rating and comment under a professional profile.",
+      "type": "object",
+      "properties": {
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "date": { "type": "string", "maxLength": 20 },
+        "zone": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["authorName", "rating", "comment", "date"]
+    },
+    "ServiceRequest": {
+      "title": "ServiceRequest",
+      "description": "Public job request published by a client for up to 3 local tradespeople.",
+      "type": "object",
+      "properties": {
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "clientPhone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "maxLength": 20 },
+        "takenByIds": { "type": "array" }
+      },
+      "required": ["clientName", "clientPhone", "category", "city", "description", "createdAt", "takenByIds"]
+    },
+    "ZoneSuggestion": {
+      "title": "ZoneSuggestion",
+      "description": "Suggestion submitted by users to add a new locality.",
+      "type": "object",
+      "properties": {
+        "zoneName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "province": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "suggestedBy": { "type": "string", "maxLength": 80 },
+        "date": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["zoneName", "province", "suggestedBy", "date"]
+    },
+    "SeedStatus": {
+      "title": "SeedStatus",
+      "description": "Sentinel document recording one-time initial seed execution.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededAt": { "type": "string", "maxLength": 30 },
+        "seededBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["seeded", "seededAt", "seededBy"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Administrator RBAC membership docs."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Public alphabetical trade categories."
+    },
+    "/cities/{cityId}": {
+      "schema": { "$ref": "#/entities/City" },
+      "description": "Public list of coverage cities."
+    },
+    "/partnerBusinesses/{businessId}": {
+      "schema": { "$ref": "#/entities/PartnerBusiness" },
+      "description": "Public partner shops shown on home."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SubscriptionConfig" },
+      "description": "Global platform configuration (doc id: subscription)."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/SeedStatus" },
+      "description": "Internal metadata sentinel docs (doc id: seedStatus)."
+    },
+    "/professionals/{proId}": {
+      "schema": { "$ref": "#/entities/Professional" },
+      "description": "Public trade profiles (visible=true public; hidden visible only to owner/admin)."
+    },
+    "/professionals/{proId}/private/account": {
+      "schema": { "$ref": "#/entities/ProfessionalPrivateAccount" },
+      "description": "PII and private review keyword / admin messages (owner & admin only)."
+    },
+    "/professionals/{proId}/private/cap": {
+      "schema": { "$ref": "#/entities/CapDocument" },
+      "description": "Private CAP document upload (owner & admin only)."
+    },
+    "/professionals/{proId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Public client reviews for a professional."
+    },
+    "/serviceRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ServiceRequest" },
+      "description": "Client service requests (write public create, read restricted to signed-in pros & admin)."
+    },
+    "/zoneSuggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/ZoneSuggestion" },
+      "description": "Publicly submitted zone suggestions (read restricted to admin)."
+    }
+  }
+}

@@ -1,0 +1,379 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Global Helpers ──────────────────────────────────────────
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'cocooficios.contacto@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isStringList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isScheduleList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is map);
+    }
+
+    function isAdminMessageList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is map);
+    }
+
+    // ─── Validation Blueprints ───────────────────────────────────
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email', 'grantedAt']) &&
+        data.keys().hasOnly(['email', 'grantedAt']) &&
+        data.email is string && data.email.size() > 0 && data.email.size() <= 160 &&
+        data.grantedAt is string && data.grantedAt.size() > 0 && data.grantedAt.size() <= 30;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'description', 'iconName']) &&
+        data.keys().hasOnly(['name', 'description', 'iconName', 'imageUrl']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.iconName is string && data.iconName.size() <= 40 &&
+        isOptionalString(data, 'imageUrl', 300000);
+    }
+
+    function isValidCity(data) {
+      return data.keys().hasAll(['name', 'province']) &&
+        data.keys().hasOnly(['name', 'province']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.province is string && data.province.size() >= 1 && data.province.size() <= 80;
+    }
+
+    function isValidPartnerBusiness(data) {
+      return data.keys().hasAll(['name', 'rubro', 'city', 'address', 'phone']) &&
+        data.keys().hasOnly(['name', 'rubro', 'city', 'address', 'phone']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.rubro is string && data.rubro.size() <= 100 &&
+        data.city is string && data.city.size() <= 80 &&
+        data.address is string && data.address.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 50;
+    }
+
+    function isValidSubscriptionConfig(data) {
+      return data.keys().hasAll(['monthlyPrice', 'currency', 'cbu', 'alias', 'accountHolder', 'bankName', 'adminWhatsapp', 'dueWindowText']) &&
+        data.keys().hasOnly(['monthlyPrice', 'currency', 'cbu', 'alias', 'accountHolder', 'bankName', 'adminWhatsapp', 'dueWindowText']) &&
+        data.monthlyPrice is number && data.monthlyPrice >= 0 && data.monthlyPrice <= 10000000 &&
+        data.currency is string && data.currency.size() <= 10 &&
+        data.cbu is string && data.cbu.size() <= 40 &&
+        data.alias is string && data.alias.size() <= 80 &&
+        data.accountHolder is string && data.accountHolder.size() <= 120 &&
+        data.bankName is string && data.bankName.size() <= 100 &&
+        data.adminWhatsapp is string && data.adminWhatsapp.size() <= 120 &&
+        data.dueWindowText is string && data.dueWindowText.size() <= 200;
+    }
+
+    function isValidSeedStatus(data) {
+      return data.keys().hasAll(['seeded', 'seededAt', 'seededBy']) &&
+        data.keys().hasOnly(['seeded', 'seededAt', 'seededBy']) &&
+        data.seeded is bool &&
+        data.seededAt is string && data.seededAt.size() <= 30 &&
+        data.seededBy is string && data.seededBy.size() <= 128;
+    }
+
+    function isValidProfessional(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'firstName', 'lastName', 'whatsapp', 'businessName',
+        'bio', 'baseCity', 'workingZones', 'categories', 'gallery',
+        'address', 'schedules', 'paymentMethods', 'budgetPolicy',
+        'issuesInvoice', 'service24h', 'instagram', 'facebook',
+        'visible', 'subscriptionStatus', 'tags', 'reviewKeywordEnabled',
+        'hasCapDocument', 'registeredAt', 'onboardingCompleted',
+        'alertsEnabled', 'verificationStatus', 'reviewCount', 'reviewSum'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'firstName', 'lastName', 'whatsapp', 'businessName',
+        'bio', 'baseCity', 'workingZones', 'categories', 'profileImage',
+        'gallery', 'address', 'schedules', 'paymentMethods', 'budgetPolicy',
+        'issuesInvoice', 'service24h', 'instagram', 'facebook',
+        'visible', 'subscriptionStatus', 'tags', 'reviewKeywordHash',
+        'reviewKeywordEnabled', 'hasCapDocument', 'capUploadedAt',
+        'registeredAt', 'onboardingCompleted', 'alertsEnabled',
+        'verificationStatus', 'reviewCount', 'reviewSum'
+      ]) &&
+      data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128 &&
+      data.firstName is string && data.firstName.size() <= 60 &&
+      data.lastName is string && data.lastName.size() <= 60 &&
+      data.whatsapp is string && data.whatsapp.size() <= 40 &&
+      data.businessName is string && data.businessName.size() <= 120 &&
+      data.bio is string && data.bio.size() <= 1200 &&
+      data.baseCity is string && data.baseCity.size() <= 80 &&
+      isStringList(data.workingZones, 30) &&
+      isStringList(data.categories, 15) &&
+      isOptionalString(data, 'profileImage', 250000) &&
+      isStringList(data.gallery, 6) &&
+      data.address is string && data.address.size() <= 200 &&
+      isScheduleList(data.schedules, 10) &&
+      isStringList(data.paymentMethods, 10) &&
+      data.budgetPolicy is string && data.budgetPolicy.size() <= 100 &&
+      data.issuesInvoice is bool &&
+      data.service24h is bool &&
+      data.instagram is string && data.instagram.size() <= 120 &&
+      data.facebook is string && data.facebook.size() <= 120 &&
+      data.visible is bool &&
+      data.subscriptionStatus in ['Mes gratis activo', 'Al día', 'Pendiente', 'Pausada'] &&
+      isStringList(data.tags, 15) &&
+      isOptionalString(data, 'reviewKeywordHash', 64) &&
+      data.reviewKeywordEnabled is bool &&
+      data.hasCapDocument is bool &&
+      isOptionalString(data, 'capUploadedAt', 20) &&
+      data.registeredAt is string && data.registeredAt.size() <= 20 &&
+      data.onboardingCompleted is bool &&
+      data.alertsEnabled is bool &&
+      data.verificationStatus in ['Verificado', 'Pendiente', 'Rechazado', 'No iniciado'] &&
+      data.reviewCount is number && data.reviewCount >= 0 &&
+      data.reviewSum is number && data.reviewSum >= 0;
+    }
+
+    function isValidPrivateAccount(data) {
+      return data.keys().hasAll(['ownerUid', 'email', 'phone', 'adminMessages']) &&
+        data.keys().hasOnly(['ownerUid', 'email', 'phone', 'reviewKeyword', 'adminMessages', 'capReviewNote']) &&
+        data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        isOptionalString(data, 'reviewKeyword', 40) &&
+        isAdminMessageList(data.adminMessages, 50) &&
+        isOptionalString(data, 'capReviewNote', 500);
+    }
+
+    function isValidCapDocument(data) {
+      return data.keys().hasAll(['ownerUid', 'fileName', 'mimeType', 'sizeBytes', 'dataUrl', 'uploadedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'fileName', 'mimeType', 'sizeBytes', 'dataUrl', 'uploadedAt']) &&
+        data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128 &&
+        data.fileName is string && data.fileName.size() > 0 && data.fileName.size() <= 180 &&
+        data.mimeType is string && data.mimeType.size() > 0 && data.mimeType.size() <= 100 &&
+        data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 750000 &&
+        data.dataUrl is string && data.dataUrl.size() > 0 && data.dataUrl.size() <= 950000 &&
+        data.uploadedAt is string && data.uploadedAt.size() <= 20;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['authorName', 'rating', 'comment', 'date']) &&
+        data.keys().hasOnly(['authorName', 'rating', 'comment', 'date', 'zone']) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 800 &&
+        data.date is string && data.date.size() <= 20 &&
+        isOptionalString(data, 'zone', 80);
+    }
+
+    function isValidServiceRequest(data) {
+      return data.keys().hasAll(['clientName', 'clientPhone', 'category', 'city', 'description', 'createdAt', 'takenByIds']) &&
+        data.keys().hasOnly(['clientName', 'clientPhone', 'category', 'city', 'description', 'createdAt', 'takenByIds']) &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 80 &&
+        data.clientPhone is string && data.clientPhone.size() >= 4 && data.clientPhone.size() <= 40 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 600 &&
+        data.createdAt is string && data.createdAt.size() <= 20 &&
+        isStringList(data.takenByIds, 3);
+    }
+
+    function isValidZoneSuggestion(data) {
+      return data.keys().hasAll(['zoneName', 'province', 'suggestedBy', 'date']) &&
+        data.keys().hasOnly(['zoneName', 'province', 'suggestedBy', 'date']) &&
+        data.zoneName is string && data.zoneName.size() >= 1 && data.zoneName.size() <= 80 &&
+        data.province is string && data.province.size() >= 1 && data.province.size() <= 80 &&
+        data.suggestedBy is string && data.suggestedBy.size() <= 80 &&
+        data.date is string && data.date.size() <= 20;
+    }
+
+    function isOwnerOfPro(proId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/professionals/$(proId)) &&
+        get(/databases/$(database)/documents/professionals/$(proId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isOwnerAfterOfPro(proId) {
+      return isVerifiedUser() &&
+        existsAfter(/databases/$(database)/documents/professionals/$(proId)) &&
+        getAfter(/databases/$(database)/documents/professionals/$(proId)).data.ownerUid == request.auth.uid;
+    }
+
+    // ─── Collections ─────────────────────────────────────────────
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isValidAdminDoc(incoming()) && isAdmin();
+      allow update: if isValidId(uid) && isValidAdminDoc(incoming()) && isAdmin();
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming());
+      allow update: if isValidId(categoryId) && isValidCategory(incoming()) && isAdmin();
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /cities/{cityId} {
+      allow get: if isValidId(cityId);
+      allow list: if true;
+      allow create: if isValidId(cityId) && isAdmin() && isValidCity(incoming());
+      allow update: if isValidId(cityId) && isValidCity(incoming()) && isAdmin();
+      allow delete: if isValidId(cityId) && isAdmin();
+    }
+
+    match /partnerBusinesses/{businessId} {
+      allow get: if isValidId(businessId);
+      allow list: if true;
+      allow create: if isValidId(businessId) && isAdmin() && isValidPartnerBusiness(incoming());
+      allow update: if isValidId(businessId) && isValidPartnerBusiness(incoming()) && isAdmin();
+      allow delete: if isValidId(businessId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'subscription';
+      allow create: if isValidId(settingId) && settingId == 'subscription' && isAdmin() && isValidSubscriptionConfig(incoming());
+      allow update: if isValidId(settingId) && settingId == 'subscription' && isValidSubscriptionConfig(incoming()) && isAdmin();
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /meta/{docId} {
+      allow get: if isValidId(docId) && docId == 'seedStatus';
+      allow create: if isValidId(docId) && docId == 'seedStatus' && isAdmin() && isValidSeedStatus(incoming());
+      allow update: if isValidId(docId) && docId == 'seedStatus' && isValidSeedStatus(incoming()) && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /professionals/{proId} {
+      allow get: if isValidId(proId) && (
+        existing().visible == true ||
+        isAdmin() ||
+        (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if resource.data.visible == true ||
+        isAdmin() ||
+        (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidId(proId) && isVerifiedUser() && isValidProfessional(incoming()) && (
+        isAdmin() || (
+          incoming().ownerUid == request.auth.uid &&
+          incoming().verificationStatus == 'Pendiente' &&
+          incoming().subscriptionStatus == 'Mes gratis activo' &&
+          incoming().hasCapDocument == false &&
+          incoming().reviewCount == 0 &&
+          incoming().reviewSum == 0 &&
+          !('Verificado' in incoming().tags)
+        )
+      );
+
+      allow update: if isValidId(proId) && isValidProfessional(incoming()) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          existing().ownerUid == request.auth.uid &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'firstName', 'lastName', 'whatsapp', 'businessName', 'bio',
+            'baseCity', 'workingZones', 'categories', 'profileImage', 'gallery',
+            'address', 'schedules', 'paymentMethods', 'budgetPolicy',
+            'issuesInvoice', 'service24h', 'instagram', 'facebook',
+            'reviewKeywordHash', 'reviewKeywordEnabled',
+            'hasCapDocument', 'capUploadedAt', 'onboardingCompleted',
+            'alertsEnabled', 'verificationStatus'
+          ]) &&
+          (
+            incoming().verificationStatus == existing().verificationStatus ||
+            incoming().verificationStatus == 'Pendiente'
+          )
+        ) || (
+          // Public review counter increment synced with review creation
+          incoming().diff(existing()).affectedKeys().hasOnly(['reviewCount', 'reviewSum']) &&
+          incoming().reviewCount == existing().reviewCount + 1 &&
+          incoming().reviewSum >= existing().reviewSum + 1 &&
+          incoming().reviewSum <= existing().reviewSum + 5
+        )
+      );
+
+      allow delete: if isValidId(proId) && (
+        isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+      );
+
+      // Private PII, review keyword, and admin messages
+      match /private/{docId} {
+        allow get: if isValidId(proId) && isValidId(docId) && (isAdmin() || isOwnerOfPro(proId));
+        allow create: if isValidId(proId) && isValidId(docId) && (
+          (docId == 'account' && isValidPrivateAccount(incoming()) && (isAdmin() || (isVerifiedUser() && incoming().ownerUid == request.auth.uid && isOwnerAfterOfPro(proId)))) ||
+          (docId == 'cap' && isValidCapDocument(incoming()) && (isAdmin() || (isVerifiedUser() && incoming().ownerUid == request.auth.uid && isOwnerAfterOfPro(proId))))
+        );
+        allow update: if isValidId(proId) && isValidId(docId) && (
+          (docId == 'account' && isValidPrivateAccount(incoming()) && (isAdmin() || (isOwnerOfPro(proId) && incoming().ownerUid == existing().ownerUid && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'reviewKeyword', 'adminMessages'])))) ||
+          (docId == 'cap' && isValidCapDocument(incoming()) && (isAdmin() || (isOwnerOfPro(proId) && incoming().ownerUid == existing().ownerUid)))
+        );
+        allow delete: if isValidId(proId) && isValidId(docId) && (isAdmin() || isOwnerOfPro(proId));
+      }
+
+      // Public reviews subcollection
+      match /reviews/{reviewId} {
+        allow get: if isValidId(proId) && isValidId(reviewId);
+        allow list: if true;
+        allow create: if isValidId(proId) && isValidId(reviewId) &&
+          isValidReview(incoming()) &&
+          exists(/databases/$(database)/documents/professionals/$(proId));
+        allow update: if false;
+        allow delete: if isValidId(proId) && isValidId(reviewId) && isAdmin();
+      }
+    }
+
+    match /serviceRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || isVerifiedUser());
+      allow list: if isAdmin() || isVerifiedUser();
+      allow create: if isValidId(requestId) && isValidServiceRequest(incoming()) && incoming().takenByIds.size() == 0;
+      allow update: if isValidId(requestId) && isValidServiceRequest(incoming()) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['takenByIds']) &&
+          incoming().takenByIds.size() == existing().takenByIds.size() + 1 &&
+          incoming().takenByIds.size() <= 3
+        )
+      );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /zoneSuggestions/{suggestionId} {
+      allow get: if isValidId(suggestionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(suggestionId) && isValidZoneSuggestion(incoming());
+      allow update: if false;
+      allow delete: if isValidId(suggestionId) && isAdmin();
+    }
+  }
+}

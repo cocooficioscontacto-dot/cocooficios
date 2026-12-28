@@ -47,6 +47,8 @@ export function DashboardView() {
   const {
     currentProfessional,
     updateProfessional,
+    uploadCapDocument,
+    deleteCapDocument,
     deleteProfessionalAccount,
     markAdminMessagesRead,
     subscriptionConfig,
@@ -804,13 +806,8 @@ export function DashboardView() {
                           setUploadingCap(true);
                           try {
                             const doc = await readCapDocumentAsDataUrl(file);
-                            updateProfessional(currentProfessional.id, {
-                              capDocument: doc,
-                              verificationStatus: 'Pendiente',
-                              capReviewNote: undefined,
-                              tags: currentProfessional.tags.filter((t) => t !== 'Verificado'),
-                            });
-                            showToast('CAP actualizado. Quedó pendiente de revisión por administración.');
+                            await uploadCapDocument(currentProfessional.id, doc);
+                            showToast('CAP actualizado en la nube. Quedó pendiente de revisión por administración.');
                           } catch (err) {
                             showToast(
                               err instanceof Error ? err.message : 'No se pudo cargar el archivo.',
@@ -826,13 +823,8 @@ export function DashboardView() {
                     </label>
                     <button
                       type="button"
-                      onClick={() => {
-                        updateProfessional(currentProfessional.id, {
-                          capDocument: undefined,
-                          verificationStatus: 'No iniciado',
-                          capReviewNote: undefined,
-                          tags: currentProfessional.tags.filter((t) => t !== 'Verificado'),
-                        });
+                      onClick={async () => {
+                        await deleteCapDocument(currentProfessional.id);
                         showToast('Certificado eliminado de tu perfil.', 'info');
                       }}
                       className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-red-200 dark:border-red-900 bg-white dark:bg-slate-900 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
@@ -852,7 +844,7 @@ export function DashboardView() {
                         : 'Hacé clic para cargar tu Certificado de Antecedentes Penales (CAP)'}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Formatos admitidos: PDF, JPG, PNG, WebP, DOC o DOCX · Máx. 2,5 MB
+                      Formatos admitidos: PDF, JPG, PNG, WebP, DOC o DOCX · Máx. 650 KB (imágenes se optimizan automáticamente)
                     </p>
                   </div>
                   <input
@@ -865,13 +857,9 @@ export function DashboardView() {
                       setUploadingCap(true);
                       try {
                         const doc = await readCapDocumentAsDataUrl(file);
-                        updateProfessional(currentProfessional.id, {
-                          capDocument: doc,
-                          verificationStatus: 'Pendiente',
-                          capReviewNote: undefined,
-                        });
+                        await uploadCapDocument(currentProfessional.id, doc);
                         showToast(
-                          'CAP cargado correctamente. Administración lo revisará para otorgarte Verificado Premium.'
+                          'CAP cargado en la nube. Administración lo revisará para otorgarte Verificado Premium.'
                         );
                       } catch (err) {
                         showToast(

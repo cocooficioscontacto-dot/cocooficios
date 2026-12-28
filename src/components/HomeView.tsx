@@ -18,7 +18,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { HERO_IMAGE_URL } from '../data/seedData';
 import {
-  getAverageRating,
+  getProRatingStats,
   getCategoryIcon,
   getInitials,
   buildWhatsappUrl,
@@ -242,11 +242,11 @@ export function HomeView() {
         const bActive = b.subscriptionStatus === 'Al día' || b.subscriptionStatus === 'Mes gratis activo' ? 1 : 0;
         if (aActive !== bActive) return bActive - aActive;
 
-        const aAvg = getAverageRating(a.reviews);
-        const bAvg = getAverageRating(b.reviews);
-        if (aAvg !== bAvg) return bAvg - aAvg;
+        const aStats = getProRatingStats(a);
+        const bStats = getProRatingStats(b);
+        if (aStats.avg !== bStats.avg) return bStats.avg - aStats.avg;
 
-        return b.reviews.length - a.reviews.length;
+        return bStats.count - aStats.count;
       });
   }, [visibleProfessionals, searchCategory, searchCity]);
 
@@ -468,7 +468,8 @@ export function HomeView() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProfessionals.map((pro) => {
-              const avg = getAverageRating(pro.reviews);
+              const ratingStats = getProRatingStats(pro);
+              const avg = ratingStats.avg;
               const premium = isPremiumVerified(pro);
               const extraTag = pro.tags.find((t) => t !== 'Verificado');
               return (
@@ -501,13 +502,13 @@ export function HomeView() {
                           {pro.categories.join(' · ') || 'Oficios generales'}
                         </p>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                          {pro.reviews.length > 0 ? (
+                          {ratingStats.count > 0 ? (
                             <span className="inline-flex items-center gap-1">
                               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                               <span className="font-bold text-slate-900 dark:text-white">
                                 {avg.toFixed(1)}
                               </span>
-                              <span>({pro.reviews.length})</span>
+                              <span>({ratingStats.count})</span>
                             </span>
                           ) : (
                             <span className="text-slate-500 dark:text-slate-400">Sin reseñas aún</span>

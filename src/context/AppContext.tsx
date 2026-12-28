@@ -1,6 +1,29 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  deleteField,
+  writeBatch,
+  query,
+  where,
+  limit,
+  orderBy,
+  increment,
+} from 'firebase/firestore';
+import {
   AppRoute,
+  CapDocument,
   Category,
   City,
   PartnerBusiness,
@@ -12,7 +35,6 @@ import {
   ZoneSuggestion,
 } from '../types';
 import {
-  ADMIN_CREDENTIALS,
   DEFAULT_SUBSCRIPTION_CONFIG,
   INITIAL_CATEGORIES,
   INITIAL_CITIES,
@@ -21,30 +43,17 @@ import {
   INITIAL_REQUESTS,
 } from '../data/seedData';
 import { generateId } from '../utils/format';
+import { hashReviewKeyword } from '../utils/hash';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  PRIMARY_ADMIN_EMAIL,
+} from '../lib/firebase';
 
-const STORAGE_KEYS = {
-  professionals: 'coco_oficios_professionals_v1',
-  categories: 'coco_oficios_categories_v1',
-  cities: 'coco_oficios_cities_v1',
-  requests: 'coco_oficios_requests_v1',
-  partners: 'coco_oficios_partners_v1',
-  subscription: 'coco_oficios_subscription_v1',
-  suggestions: 'coco_oficios_zone_suggestions_v1',
-  session: 'coco_oficios_session_v1',
-  adminSession: 'coco_oficios_admin_session_v1',
-  adminCredentials: 'coco_oficios_admin_creds_v1',
-  theme: 'coco_oficios_theme_v1',
-};
-
-function loadJson<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
+const THEME_STORAGE_KEY = 'coco_oficios_theme_v1';
 
 function sortCategoriesAlpha(list: Category[]): Category[] {
   return [...list].sort((a, b) =>
@@ -52,18 +61,73 @@ function sortCategoriesAlpha(list: Category[]): Category[] {
   );
 }
 
+function buildPublicProDoc(pro: Professional, ownerUid: string): Record<string, unknown> {
+  const docData: Record<string, unknown> = {
+    ownerUid,
+    firstName: (pro.firstName || '').slice(0, 60),
+    lastName: (pro.lastName || '').slice(0, 60),
+    whatsapp: (pro.whatsapp || '').slice(0, 40),
+    businessName: (pro.businessName || '').slice(0, 120),
+    bio: (pro.bio || '').slice(0, 1200),
+    baseCity: (pro.baseCity || '').slice(0, 80),
+    workingZones: (pro.workingZones || []).slice(0, 30),
+    categories: (pro.categories || []).slice(0, 15),
+    gallery: (pro.gallery || []).slice(0, 6),
+    address: (pro.address || '').slice(0, 200),
+    schedules: (pro.schedules || []).slice(0, 10),
+    paymentMethods: (pro.paymentMethods || []).slice(0, 10),
+    budgetPolicy: (pro.budgetPolicy || 'Presupuesto sin cargo').slice(0, 100),
+    issuesInvoice: Boolean(pro.issuesInvoice),
+    service24h: Boolean(pro.service24h),
+    instagram: (pro.instagram || '').slice(0, 120),
+    facebook: (pro.facebook || '').slice(0, 120),
+    visible: Boolean(pro.visible),
+    subscriptionStatus: pro.subscriptionStatus || 'Mes gratis activo',
+    tags: (pro.tags || []).slice(0, 15),
+    reviewKeywordEnabled: Boolean(pro.reviewKeywordEnabled || pro.reviewKeywordHash),
+    hasCapDocument: Boolean(pro.hasCapDocument || pro.capDocument?.dataUrl),
+    registeredAt: (pro.registeredAt || new Date().toISOString().slice(0, 10)).slice(0, 20),
+    onboardingCompleted: Boolean(pro.onboardingCompleted),
+    alertsEnabled: Boolean(pro.alertsEnabled),
+    verificationStatus: pro.verificationStatus || 'Pendiente',
+    reviewCount: typeof pro.reviewCount === 'number' ? pro.reviewCount : (pro.reviews?.length ?? 0),
+    reviewSum:
+      typeof pro.reviewSum === 'number'
+        ? pro.reviewSum
+        : (pro.reviews || []).reduce((acc, r) => acc + r.rating, 0),
+  };
+  if (pro.profileImage && pro.profileImage.length <= 250000) {
+    docData.profileImage = pro.profileImage;
+  }
+  if (pro.reviewKeywordHash) {
+    docData.reviewKeywordHash = pro.reviewKeywordHash.slice(0, 64);
+  }
+  if (pro.capUploadedAt || pro.capDocument?.uploadedAt) {
+    docData.capUploadedAt = (pro.capUploadedAt || pro.capDocument?.uploadedAt || '').slice(0, 20);
+  }
+  return docData;
+}
+
+function buildPrivateAccountDoc(pro: Professional, ownerUid: string): Record<string, unknown> {
+  const docData: Record<string, unknown> = {
+    ownerUid,
+    email: (pro.email || '').slice(0, 160),
+    phone: (pro.phone || '').slice(0, 40),
+    adminMessages: (pro.adminMessages || []).slice(0, 50),
+  };
+  if (pro.reviewKeyword) {
+    docData.reviewKeyword = pro.reviewKeyword.slice(0, 40);
+  }
+  if (pro.capReviewNote) {
+    docData.capReviewNote = pro.capReviewNote.slice(0, 500);
+  }
+  return docData;
+}
+
 export interface ToastItem {
   id: string;
   message: string;
   type: 'success' | 'error' | 'info';
-}
-
-export interface RegisterPayload {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  password: string;
 }
 
 interface AppContextValue {
@@ -77,7 +141,14 @@ interface AppContextValue {
   shouldScrollToResults: boolean;
   clearScrollFlag: () => void;
 
-  // Datos persistidos
+  // Estado de carga y Firebase Auth
+  isLoadingData: boolean;
+  isSeeding: boolean;
+  isDatabaseSeeded: boolean;
+  authReady: boolean;
+  authUser: User | null;
+
+  // Datos persistidos en Cloud Firestore
   professionals: Professional[];
   categories: Category[];
   cities: City[];
@@ -89,54 +160,54 @@ interface AppContextValue {
   // Sesión profesional
   currentProfessional: Professional | null;
   isAdminAuthenticated: boolean;
-  registerProfessional: (data: RegisterPayload) => { ok: boolean; error?: string };
-  loginProfessional: (email: string, password: string) => { ok: boolean; error?: string };
-  loginWithGoogleSimulated: () => void;
-  logoutProfessional: () => void;
-  updateProfessional: (id: string, patch: Partial<Professional>) => void;
-  deleteProfessionalAccount: (id: string) => void;
+  loginWithGoogle: (target?: 'professional' | 'admin') => Promise<void>;
+  logoutProfessional: () => Promise<void>;
+  updateProfessional: (id: string, patch: Partial<Professional>) => Promise<void>;
+  uploadCapDocument: (id: string, cap: CapDocument) => Promise<void>;
+  deleteCapDocument: (id: string) => Promise<void>;
+  loadCapDocument: (id: string) => Promise<CapDocument | null>;
+  loadProfessionalReviews: (id: string) => Promise<void>;
+  deleteProfessionalAccount: (id: string) => Promise<void>;
 
   // Reseñas
-  addReview: (professionalId: string, review: Omit<Review, 'id' | 'date'>) => void;
+  addReview: (professionalId: string, review: Omit<Review, 'id' | 'date'>) => Promise<void>;
 
   // Pedidos en zona
-  addServiceRequest: (req: Omit<ServiceRequest, 'id' | 'createdAt' | 'takenByIds'>) => void;
-  takeServiceRequest: (requestId: string, professionalId: string) => void;
+  addServiceRequest: (req: Omit<ServiceRequest, 'id' | 'createdAt' | 'takenByIds'>) => Promise<void>;
+  takeServiceRequest: (requestId: string, professionalId: string) => Promise<void>;
 
   // Sugerencias de zona
-  suggestZone: (zoneName: string, province: string, suggestedBy?: string) => void;
+  suggestZone: (zoneName: string, province: string, suggestedBy?: string) => Promise<void>;
 
-  // Tema claro / oscuro
+  // Tema claro / oscuro (preferencia visual local)
   darkMode: boolean;
   toggleDarkMode: () => void;
 
   // Acciones Admin
-  adminCredentials: { username: string; password: string };
-  updateAdminCredentials: (username: string, password: string) => void;
-  loginAdmin: () => void;
-  logoutAdmin: () => void;
-  toggleProfessionalVisibility: (id: string) => void;
-  setProfessionalSubscriptionStatus: (id: string, status: SubscriptionStatus) => void;
-  toggleProfessionalTag: (id: string, tag: string) => void;
-  sendAdminMessage: (id: string, text: string) => void;
-  markAdminMessagesRead: (id: string) => void;
-  approvePremiumVerification: (id: string) => void;
-  rejectPremiumVerification: (id: string, reason?: string) => void;
-  revokePremiumVerification: (id: string) => void;
+  logoutAdmin: () => Promise<void>;
+  seedInitialDataToCloud: () => Promise<void>;
+  toggleProfessionalVisibility: (id: string) => Promise<void>;
+  setProfessionalSubscriptionStatus: (id: string, status: SubscriptionStatus) => Promise<void>;
+  toggleProfessionalTag: (id: string, tag: string) => Promise<void>;
+  sendAdminMessage: (id: string, text: string) => Promise<void>;
+  markAdminMessagesRead: (id: string) => Promise<void>;
+  approvePremiumVerification: (id: string) => Promise<void>;
+  rejectPremiumVerification: (id: string, reason?: string) => Promise<void>;
+  revokePremiumVerification: (id: string) => Promise<void>;
 
-  addCategory: (name: string, description: string, iconName?: string, imageUrl?: string) => void;
-  updateCategory: (id: string, name: string, description: string, imageUrl?: string) => void;
-  deleteCategory: (id: string) => void;
+  addCategory: (name: string, description: string, iconName?: string, imageUrl?: string) => Promise<void>;
+  updateCategory: (id: string, name: string, description: string, imageUrl?: string) => Promise<void>;
+  deleteCategory: (id: string) => Promise<void>;
 
-  addCity: (name: string, province: string) => void;
-  updateCity: (id: string, name: string, province: string) => void;
-  deleteCity: (id: string) => void;
+  addCity: (name: string, province: string) => Promise<void>;
+  updateCity: (id: string, name: string, province: string) => Promise<void>;
+  deleteCity: (id: string) => Promise<void>;
 
-  addPartnerBusiness: (data: Omit<PartnerBusiness, 'id'>) => void;
-  updatePartnerBusiness: (id: string, data: Omit<PartnerBusiness, 'id'>) => void;
-  deletePartnerBusiness: (id: string) => void;
+  addPartnerBusiness: (data: Omit<PartnerBusiness, 'id'>) => Promise<void>;
+  updatePartnerBusiness: (id: string, data: Omit<PartnerBusiness, 'id'>) => Promise<void>;
+  deletePartnerBusiness: (id: string) => Promise<void>;
 
-  updateSubscriptionConfig: (patch: Partial<SubscriptionConfig>) => void;
+  updateSubscriptionConfig: (patch: Partial<SubscriptionConfig>) => Promise<void>;
 
   // Modales legales / globales
   legalModal: 'terms' | 'privacy' | 'suggest-zone' | null;
@@ -156,110 +227,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [searchCity, setSearchCity] = useState('');
   const [shouldScrollToResults, setShouldScrollToResults] = useState(false);
 
-  const [professionals, setProfessionals] = useState<Professional[]>(() =>
-    loadJson(STORAGE_KEYS.professionals, INITIAL_PROFESSIONALS)
-  );
-  const [categories, setCategories] = useState<Category[]>(() =>
-    sortCategoriesAlpha(loadJson(STORAGE_KEYS.categories, INITIAL_CATEGORIES))
-  );
-  const [cities, setCities] = useState<City[]>(() =>
-    loadJson(STORAGE_KEYS.cities, INITIAL_CITIES)
-  );
-  const [requests, setRequests] = useState<ServiceRequest[]>(() =>
-    loadJson(STORAGE_KEYS.requests, INITIAL_REQUESTS)
-  );
-  const [partnerBusinesses, setPartnerBusinesses] = useState<PartnerBusiness[]>(() =>
-    loadJson(STORAGE_KEYS.partners, INITIAL_PARTNER_BUSINESSES)
-  );
-  const [subscriptionConfig, setSubscriptionConfig] = useState<SubscriptionConfig>(() => {
-    const stored = loadJson(STORAGE_KEYS.subscription, DEFAULT_SUBSCRIPTION_CONFIG);
-    const wa = (stored.adminWhatsapp || '').trim();
-    if (!wa || wa === '5493549412345') {
-      return { ...stored, adminWhatsapp: DEFAULT_SUBSCRIPTION_CONFIG.adminWhatsapp };
-    }
-    return stored;
-  });
-  const [zoneSuggestions, setZoneSuggestions] = useState<ZoneSuggestion[]>(() =>
-    loadJson(STORAGE_KEYS.suggestions, [])
-  );
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [isSeeding, setIsSeeding] = useState(false);
+  const [isDatabaseSeeded, setIsDatabaseSeeded] = useState(true);
 
-  const [currentUserId, setCurrentUserId] = useState<string | null>(() =>
-    loadJson<string | null>(STORAGE_KEYS.session, null)
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+
+  const [professionals, setProfessionals] = useState<Professional[]>([]);
+  const [categories, setCategories] = useState<Category[]>(() =>
+    sortCategoriesAlpha(INITIAL_CATEGORIES)
   );
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() =>
-    loadJson<boolean>(STORAGE_KEYS.adminSession, false)
+  const [cities, setCities] = useState<City[]>(INITIAL_CITIES);
+  const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const [partnerBusinesses, setPartnerBusinesses] = useState<PartnerBusiness[]>(
+    INITIAL_PARTNER_BUSINESSES
   );
-  const [adminCredentials, setAdminCredentials] = useState<{ username: string; password: string }>(
-    () => loadJson(STORAGE_KEYS.adminCredentials, ADMIN_CREDENTIALS)
+  const [subscriptionConfig, setSubscriptionConfig] = useState<SubscriptionConfig>(
+    DEFAULT_SUBSCRIPTION_CONFIG
   );
-  const [darkMode, setDarkMode] = useState<boolean>(() =>
-    loadJson<boolean>(STORAGE_KEYS.theme, false)
-  );
+  const [zoneSuggestions, setZoneSuggestions] = useState<ZoneSuggestion[]>([]);
+
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem(THEME_STORAGE_KEY);
+      return raw ? JSON.parse(raw) === true : false;
+    } catch {
+      return false;
+    }
+  });
 
   const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | 'suggest-zone' | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
-    localStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(darkMode));
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(darkMode));
+    } catch {
+      // ignore storage errors
+    }
   }, [darkMode]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.adminCredentials, JSON.stringify(adminCredentials));
-  }, [adminCredentials]);
-
-  // Persistir cambios en localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.professionals, JSON.stringify(professionals));
-    } catch {
-      // Silenciar si la cuota de localStorage está llena
-    }
-  }, [professionals]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(categories));
-    } catch {
-      // Silenciar si la cuota de localStorage está llena
-    }
-  }, [categories]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.cities, JSON.stringify(cities));
-  }, [cities]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.requests, JSON.stringify(requests));
-  }, [requests]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.partners, JSON.stringify(partnerBusinesses));
-  }, [partnerBusinesses]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.subscription, JSON.stringify(subscriptionConfig));
-  }, [subscriptionConfig]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.suggestions, JSON.stringify(zoneSuggestions));
-  }, [zoneSuggestions]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(currentUserId));
-  }, [currentUserId]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.adminSession, JSON.stringify(isAdminAuthenticated));
-  }, [isAdminAuthenticated]);
-
-  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    const id = generateId('toast');
-    setToasts((prev) => [...prev, { id, message, type }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3600);
-  }, []);
+  const showToast = useCallback(
+    (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+      const id = generateId('toast');
+      setToasts((prev) => [...prev, { id, message, type }]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3800);
+    },
+    []
+  );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -281,226 +303,882 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setShouldScrollToResults(false);
   }, []);
 
-  const currentProfessional =
-    currentUserId ? professionals.find((p) => p.id === currentUserId) ?? null : null;
+  // ── Carga pública inicial desde Cloud Firestore ────────────────────────
+  const loadPublicCatalog = useCallback(async () => {
+    setIsLoadingData(true);
+    try {
+      const [catSnap, citySnap, bizSnap, subSnap, proSnap, seedSnap] = await Promise.all([
+        getDocs(query(collection(db, 'categories'), limit(100))),
+        getDocs(query(collection(db, 'cities'), limit(150))),
+        getDocs(query(collection(db, 'partnerBusinesses'), limit(100))),
+        getDoc(doc(db, 'settings', 'subscription')),
+        getDocs(query(collection(db, 'professionals'), where('visible', '==', true), limit(100))),
+        getDoc(doc(db, 'meta', 'seedStatus')),
+      ]);
 
-  const registerProfessional = useCallback(
-    (data: RegisterPayload): { ok: boolean; error?: string } => {
-      const normalizedEmail = data.email.trim().toLowerCase();
-      const exists = professionals.some((p) => p.email.toLowerCase() === normalizedEmail);
-      if (exists) {
-        return { ok: false, error: 'Ya existe una cuenta registrada con ese correo electrónico.' };
+      const seeded = seedSnap.exists() && Boolean(seedSnap.data()?.seeded);
+      setIsDatabaseSeeded(
+        seeded || !catSnap.empty || !citySnap.empty || !bizSnap.empty || !proSnap.empty
+      );
+
+      if (!catSnap.empty) {
+        setCategories(
+          sortCategoriesAlpha(
+            catSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Category, 'id'>) }))
+          )
+        );
+      } else if (!seeded) {
+        setCategories(sortCategoriesAlpha(INITIAL_CATEGORIES));
+      } else {
+        setCategories([]);
       }
 
-      const newPro: Professional = {
-        id: generateId('pro'),
-        email: normalizedEmail,
-        password: data.password,
-        firstName: data.firstName.trim(),
-        lastName: data.lastName.trim(),
-        phone: data.phone.trim(),
-        whatsapp: data.phone.trim(),
-        businessName: `${data.firstName.trim()} ${data.lastName.trim()}`,
-        bio: '',
-        baseCity: '',
-        workingZones: [],
-        categories: [],
-        profileImage: undefined,
-        gallery: [],
-        address: '',
-        schedules: [
-          { id: generateId('sch'), days: ['L', 'M', 'X', 'J', 'V'], from: '09:00', to: '18:00' },
-        ],
-        paymentMethods: ['Efectivo', 'Transferencia bancaria'],
-        budgetPolicy: 'Presupuesto sin cargo',
-        issuesInvoice: false,
-        service24h: false,
-        instagram: '',
-        facebook: '',
-        visible: true,
-        subscriptionStatus: 'Mes gratis activo',
-        tags: ['Promo Mes Gratis'],
-        adminMessages: [],
+      if (!citySnap.empty) {
+        setCities(citySnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<City, 'id'>) })));
+      } else if (!seeded) {
+        setCities(INITIAL_CITIES);
+      } else {
+        setCities([]);
+      }
+
+      if (!bizSnap.empty) {
+        setPartnerBusinesses(
+          bizSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartnerBusiness, 'id'>) }))
+        );
+      } else if (!seeded) {
+        setPartnerBusinesses(INITIAL_PARTNER_BUSINESSES);
+      } else {
+        setPartnerBusinesses([]);
+      }
+
+      if (subSnap.exists()) {
+        setSubscriptionConfig(subSnap.data() as SubscriptionConfig);
+      } else {
+        setSubscriptionConfig(DEFAULT_SUBSCRIPTION_CONFIG);
+      }
+
+      if (!proSnap.empty) {
+        const list: Professional[] = proSnap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            ownerUid: data.ownerUid || '',
+            email: '',
+            firstName: data.firstName || '',
+            lastName: data.lastName || '',
+            phone: '',
+            whatsapp: data.whatsapp || '',
+            businessName: data.businessName || '',
+            bio: data.bio || '',
+            baseCity: data.baseCity || '',
+            workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
+            categories: Array.isArray(data.categories) ? data.categories : [],
+            profileImage: data.profileImage,
+            gallery: Array.isArray(data.gallery) ? data.gallery : [],
+            address: data.address || '',
+            schedules: Array.isArray(data.schedules) ? data.schedules : [],
+            paymentMethods: Array.isArray(data.paymentMethods) ? data.paymentMethods : [],
+            budgetPolicy: data.budgetPolicy || 'Presupuesto sin cargo',
+            issuesInvoice: Boolean(data.issuesInvoice),
+            service24h: Boolean(data.service24h),
+            instagram: data.instagram || '',
+            facebook: data.facebook || '',
+            visible: Boolean(data.visible),
+            subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
+            tags: Array.isArray(data.tags) ? data.tags : [],
+            adminMessages: [],
+            reviews: [],
+            reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
+            reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
+            reviewsLoaded: false,
+            reviewKeywordHash: data.reviewKeywordHash || '',
+            reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
+            hasCapDocument: Boolean(data.hasCapDocument),
+            capUploadedAt: data.capUploadedAt,
+            registeredAt: data.registeredAt || '',
+            onboardingCompleted: Boolean(data.onboardingCompleted),
+            alertsEnabled: Boolean(data.alertsEnabled),
+            verificationStatus: data.verificationStatus || 'Pendiente',
+          };
+        });
+        setProfessionals(list);
+      } else {
+        setProfessionals([]);
+      }
+    } catch (error) {
+      console.error('Error cargando catálogo público:', error);
+    } finally {
+      setIsLoadingData(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPublicCatalog();
+  }, [loadPublicCatalog]);
+
+  // ── Carga de datos privados del usuario / admin ────────────────────────
+  const loadAdminData = useCallback(async () => {
+    try {
+      const [allProsSnap, reqSnap, sugSnap] = await Promise.all([
+        getDocs(query(collection(db, 'professionals'), limit(200))),
+        getDocs(query(collection(db, 'serviceRequests'), limit(100))),
+        getDocs(query(collection(db, 'zoneSuggestions'), limit(100))),
+      ]);
+
+      const prosWithPrivate = await Promise.all(
+        allProsSnap.docs.map(async (d) => {
+          const data = d.data();
+          let privateData: Record<string, unknown> = {};
+          try {
+            const pSnap = await getDoc(doc(db, 'professionals', d.id, 'private', 'account'));
+            if (pSnap.exists()) privateData = pSnap.data();
+          } catch {
+            // private account optional for legacy/partial records
+          }
+          return {
+            id: d.id,
+            ownerUid: data.ownerUid || '',
+            email: (privateData.email as string) || '',
+            firstName: data.firstName || '',
+            lastName: data.lastName || '',
+            phone: (privateData.phone as string) || '',
+            whatsapp: data.whatsapp || '',
+            businessName: data.businessName || '',
+            bio: data.bio || '',
+            baseCity: data.baseCity || '',
+            workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
+            categories: Array.isArray(data.categories) ? data.categories : [],
+            profileImage: data.profileImage,
+            gallery: Array.isArray(data.gallery) ? data.gallery : [],
+            address: data.address || '',
+            schedules: Array.isArray(data.schedules) ? data.schedules : [],
+            paymentMethods: Array.isArray(data.paymentMethods) ? data.paymentMethods : [],
+            budgetPolicy: data.budgetPolicy || 'Presupuesto sin cargo',
+            issuesInvoice: Boolean(data.issuesInvoice),
+            service24h: Boolean(data.service24h),
+            instagram: data.instagram || '',
+            facebook: data.facebook || '',
+            visible: Boolean(data.visible),
+            subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
+            tags: Array.isArray(data.tags) ? data.tags : [],
+            adminMessages: Array.isArray(privateData.adminMessages)
+              ? (privateData.adminMessages as Professional['adminMessages'])
+              : [],
+            reviews: [],
+            reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
+            reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
+            reviewsLoaded: false,
+            reviewKeyword: (privateData.reviewKeyword as string) || '',
+            reviewKeywordHash: data.reviewKeywordHash || '',
+            reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
+            hasCapDocument: Boolean(data.hasCapDocument),
+            capUploadedAt: data.capUploadedAt,
+            capReviewNote: (privateData.capReviewNote as string) || undefined,
+            registeredAt: data.registeredAt || '',
+            onboardingCompleted: Boolean(data.onboardingCompleted),
+            alertsEnabled: Boolean(data.alertsEnabled),
+            verificationStatus: data.verificationStatus || 'Pendiente',
+          } as Professional;
+        })
+      );
+
+      setProfessionals(prosWithPrivate);
+      setRequests(
+        reqSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceRequest, 'id'>) }))
+      );
+      setZoneSuggestions(
+        sugSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ZoneSuggestion, 'id'>) }))
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'admin-load');
+    }
+  }, []);
+
+  const loadSignedInProfessional = useCallback(async (user: User) => {
+    try {
+      const [myProSnap, reqSnap] = await Promise.all([
+        getDocs(query(collection(db, 'professionals'), where('ownerUid', '==', user.uid), limit(1))),
+        getDocs(query(collection(db, 'serviceRequests'), limit(100))),
+      ]);
+
+      setRequests(
+        reqSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceRequest, 'id'>) }))
+      );
+
+      if (myProSnap.empty) {
+        setCurrentUserId(null);
+        return;
+      }
+
+      const d = myProSnap.docs[0];
+      const data = d.data();
+      let privateData: Record<string, unknown> = {};
+      let capDoc: CapDocument | undefined;
+
+      try {
+        const [pSnap, cSnap] = await Promise.all([
+          getDoc(doc(db, 'professionals', d.id, 'private', 'account')),
+          getDoc(doc(db, 'professionals', d.id, 'private', 'cap')),
+        ]);
+        if (pSnap.exists()) privateData = pSnap.data();
+        if (cSnap.exists()) {
+          const cd = cSnap.data();
+          capDoc = {
+            fileName: cd.fileName,
+            mimeType: cd.mimeType,
+            sizeBytes: cd.sizeBytes,
+            dataUrl: cd.dataUrl,
+            uploadedAt: cd.uploadedAt,
+          };
+        }
+      } catch {
+        // ignore if not yet created
+      }
+
+      const pro: Professional = {
+        id: d.id,
+        ownerUid: data.ownerUid || user.uid,
+        email: (privateData.email as string) || user.email || '',
+        firstName: data.firstName || '',
+        lastName: data.lastName || '',
+        phone: (privateData.phone as string) || '',
+        whatsapp: data.whatsapp || '',
+        businessName: data.businessName || '',
+        bio: data.bio || '',
+        baseCity: data.baseCity || '',
+        workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
+        categories: Array.isArray(data.categories) ? data.categories : [],
+        profileImage: data.profileImage,
+        gallery: Array.isArray(data.gallery) ? data.gallery : [],
+        address: data.address || '',
+        schedules: Array.isArray(data.schedules) ? data.schedules : [],
+        paymentMethods: Array.isArray(data.paymentMethods) ? data.paymentMethods : [],
+        budgetPolicy: data.budgetPolicy || 'Presupuesto sin cargo',
+        issuesInvoice: Boolean(data.issuesInvoice),
+        service24h: Boolean(data.service24h),
+        instagram: data.instagram || '',
+        facebook: data.facebook || '',
+        visible: Boolean(data.visible),
+        subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        adminMessages: Array.isArray(privateData.adminMessages)
+          ? (privateData.adminMessages as Professional['adminMessages'])
+          : [],
         reviews: [],
-        reviewKeyword: '',
-        registeredAt: new Date().toISOString().slice(0, 10),
-        onboardingCompleted: false,
-        alertsEnabled: false,
-        verificationStatus: 'Pendiente',
+        reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
+        reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
+        reviewsLoaded: false,
+        reviewKeyword: (privateData.reviewKeyword as string) || '',
+        reviewKeywordHash: data.reviewKeywordHash || '',
+        reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
+        capDocument: capDoc,
+        hasCapDocument: Boolean(data.hasCapDocument || capDoc),
+        capUploadedAt: data.capUploadedAt || capDoc?.uploadedAt,
+        capReviewNote: (privateData.capReviewNote as string) || undefined,
+        registeredAt: data.registeredAt || '',
+        onboardingCompleted: Boolean(data.onboardingCompleted),
+        alertsEnabled: Boolean(data.alertsEnabled),
+        verificationStatus: data.verificationStatus || 'Pendiente',
       };
 
-      setProfessionals((prev) => [newPro, ...prev]);
-      setCurrentUserId(newPro.id);
-      setRoute({ page: 'onboarding', step: 1 });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`¡Bienvenido, ${newPro.firstName}! Completá tu perfil en 3 pasos.`);
-      return { ok: true };
-    },
-    [professionals, showToast]
-  );
-
-  const loginProfessional = useCallback(
-    (email: string, password: string): { ok: boolean; error?: string } => {
-      const found = professionals.find(
-        (p) => p.email.toLowerCase() === email.trim().toLowerCase() && p.password === password
-      );
-      if (!found) {
-        return { ok: false, error: 'El correo o la contraseña no coinciden.' };
-      }
-      setCurrentUserId(found.id);
-      if (!found.onboardingCompleted) {
-        setRoute({ page: 'onboarding', step: 1 });
-      } else {
-        setRoute({ page: 'dashboard' });
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`¡Hola de nuevo, ${found.firstName}!`);
-      return { ok: true };
-    },
-    [professionals, showToast]
-  );
-
-  const loginWithGoogleSimulated = useCallback(() => {
-    const demoEmail = 'usuario.google@correo.com';
-    const existing = professionals.find((p) => p.email === demoEmail);
-    if (existing) {
-      setCurrentUserId(existing.id);
-      setRoute(existing.onboardingCompleted ? { page: 'dashboard' } : { page: 'onboarding', step: 1 });
-      showToast(`Sesión iniciada con Google como ${existing.firstName}.`);
-      return;
+      setProfessionals((prev) => {
+        const exists = prev.some((p) => p.id === pro.id);
+        return exists ? prev.map((p) => (p.id === pro.id ? { ...p, ...pro } : p)) : [pro, ...prev];
+      });
+      setCurrentUserId(pro.id);
+    } catch (error) {
+      console.error('Error cargando perfil del profesional:', error);
     }
+  }, []);
 
-    const newPro: Professional = {
-      id: generateId('pro'),
-      email: demoEmail,
-      password: 'google-oauth-simulated',
-      firstName: 'Sofía',
-      lastName: 'Morales',
-      phone: '',
-      whatsapp: '',
-      businessName: 'Sofía Morales — Servicios',
-      bio: '',
-      baseCity: '',
-      workingZones: [],
-      categories: [],
-      gallery: [],
-      address: '',
-      schedules: [
-        { id: generateId('sch'), days: ['L', 'M', 'X', 'J', 'V'], from: '09:00', to: '18:00' },
-      ],
-      paymentMethods: ['Efectivo', 'Transferencia bancaria'],
-      budgetPolicy: 'Presupuesto sin cargo',
-      issuesInvoice: false,
-      service24h: false,
-      instagram: '',
-      facebook: '',
-      visible: true,
-      subscriptionStatus: 'Mes gratis activo',
-      tags: ['Promo Mes Gratis'],
-      adminMessages: [],
-      reviews: [],
-      reviewKeyword: '',
-      registeredAt: new Date().toISOString().slice(0, 10),
-      onboardingCompleted: false,
-      alertsEnabled: false,
-      verificationStatus: 'Pendiente',
-    };
-    setProfessionals((prev) => [newPro, ...prev]);
-    setCurrentUserId(newPro.id);
-    setRoute({ page: 'onboarding', step: 1 });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('Cuenta vinculada con Google. Completá tu perfil.');
-  }, [professionals, showToast]);
+  // ── Listener de Firebase Auth ──────────────────────────────────────────
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setAuthUser(user);
+      if (!user) {
+        setIsAdminAuthenticated(false);
+        setCurrentUserId(null);
+        setRequests([]);
+        setZoneSuggestions([]);
+        setAuthReady(true);
+        return;
+      }
 
-  const logoutProfessional = useCallback(() => {
+      const isAdminUser =
+        user.emailVerified &&
+        user.email?.toLowerCase() === PRIMARY_ADMIN_EMAIL.toLowerCase();
+
+      setIsAdminAuthenticated(isAdminUser);
+
+      if (isAdminUser) {
+        try {
+          await loadAdminData();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      await loadSignedInProfessional(user);
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, [loadAdminData, loadSignedInProfessional]);
+
+  const currentProfessional = currentUserId
+    ? professionals.find((p) => p.id === currentUserId) ?? null
+    : null;
+
+  // ── Crear o iniciar sesión con Google ──────────────────────────────────
+  const loginWithGoogle = useCallback(
+    async (target: 'professional' | 'admin' = 'professional') => {
+      try {
+        const cred = await signInWithPopup(auth, googleProvider);
+        const user = cred.user;
+
+        if (target === 'admin') {
+          if (
+            !user.emailVerified ||
+            user.email?.toLowerCase() !== PRIMARY_ADMIN_EMAIL.toLowerCase()
+          ) {
+            await signOut(auth);
+            showToast(
+              `Solo la cuenta autorizada (${PRIMARY_ADMIN_EMAIL}) puede ingresar al panel de administración.`,
+              'error'
+            );
+            return;
+          }
+          setIsAdminAuthenticated(true);
+          await loadAdminData();
+          showToast('Acceso concedido al Panel de Administrador en la nube.');
+          return;
+        }
+
+        // Flujo profesional: buscar si ya tiene perfil en Firestore
+        const myProSnap = await getDocs(
+          query(collection(db, 'professionals'), where('ownerUid', '==', user.uid), limit(1))
+        );
+
+        if (!myProSnap.empty) {
+          await loadSignedInProfessional(user);
+          const onboardingDone = Boolean(myProSnap.docs[0].data()?.onboardingCompleted);
+          setRoute(onboardingDone ? { page: 'dashboard' } : { page: 'onboarding', step: 1 });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`¡Hola de nuevo, ${user.displayName?.split(' ')[0] || 'profesional'}!`);
+          return;
+        }
+
+        // Crear nuevo perfil profesional en una escritura atómica (batch)
+        const parts = (user.displayName || 'Nuevo Profesional').trim().split(/\s+/);
+        const firstName = parts[0] || 'Profesional';
+        const lastName = parts.slice(1).join(' ') || '';
+        const newId = generateId('pro');
+
+        const newPro: Professional = {
+          id: newId,
+          ownerUid: user.uid,
+          email: user.email || '',
+          firstName,
+          lastName,
+          phone: '',
+          whatsapp: '',
+          businessName: user.displayName || firstName,
+          bio: '',
+          baseCity: '',
+          workingZones: [],
+          categories: [],
+          gallery: [],
+          address: '',
+          schedules: [
+            { id: generateId('sch'), days: ['L', 'M', 'X', 'J', 'V'], from: '09:00', to: '18:00' },
+          ],
+          paymentMethods: ['Efectivo', 'Transferencia bancaria'],
+          budgetPolicy: 'Presupuesto sin cargo',
+          issuesInvoice: false,
+          service24h: false,
+          instagram: '',
+          facebook: '',
+          visible: true,
+          subscriptionStatus: 'Mes gratis activo',
+          tags: ['Promo Mes Gratis'],
+          adminMessages: [],
+          reviews: [],
+          reviewCount: 0,
+          reviewSum: 0,
+          reviewsLoaded: true,
+          reviewKeyword: '',
+          reviewKeywordEnabled: false,
+          hasCapDocument: false,
+          registeredAt: new Date().toISOString().slice(0, 10),
+          onboardingCompleted: false,
+          alertsEnabled: false,
+          verificationStatus: 'Pendiente',
+        };
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'professionals', newId), buildPublicProDoc(newPro, user.uid));
+        batch.set(
+          doc(db, 'professionals', newId, 'private', 'account'),
+          buildPrivateAccountDoc(newPro, user.uid)
+        );
+        await batch.commit();
+
+        setProfessionals((prev) => [newPro, ...prev]);
+        setCurrentUserId(newId);
+        setRoute({ page: 'onboarding', step: 1 });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('¡Cuenta creada en la nube! Completá tu perfil en 3 pasos.');
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        if (msg.includes('popup-closed-by-user')) return;
+        if (msg.includes('unauthorized-domain')) {
+          showToast(
+            'Agregá este dominio en Firebase Console → Authentication → Authorized domains.',
+            'error'
+          );
+          return;
+        }
+        showToast('No se pudo iniciar sesión con Google. Intentá nuevamente.', 'error');
+        console.error(error);
+      }
+    },
+    [loadAdminData, loadSignedInProfessional, showToast]
+  );
+
+  const logoutProfessional = useCallback(async () => {
+    await signOut(auth);
     setCurrentUserId(null);
     setRoute({ page: 'home' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast('Cerraste sesión correctamente.', 'info');
   }, [showToast]);
 
-  const updateProfessional = useCallback((id: string, patch: Partial<Professional>) => {
-    setProfessionals((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p;
-        const nextZones = patch.workingZones ?? p.workingZones;
-        return {
-          ...p,
-          ...patch,
-          baseCity: patch.baseCity ?? (nextZones.length > 0 ? nextZones[0] : p.baseCity),
+  const logoutAdmin = useCallback(async () => {
+    await signOut(auth);
+    setIsAdminAuthenticated(false);
+    setRoute({ page: 'home' });
+    showToast('Saliste del Panel de Administrador.', 'info');
+  }, [showToast]);
+
+  // ── Sembrado inicial de ejemplo (solo por clic explícito del Admin) ──
+  const seedInitialDataToCloud = useCallback(async () => {
+    if (!isAdminAuthenticated || !authUser) return;
+    setIsSeeding(true);
+    try {
+      const batch = writeBatch(db);
+
+      for (const cat of INITIAL_CATEGORIES) {
+        const data: Record<string, unknown> = {
+          name: cat.name,
+          description: cat.description,
+          iconName: cat.iconName,
         };
-      })
-    );
+        if (cat.imageUrl) data.imageUrl = cat.imageUrl;
+        batch.set(doc(db, 'categories', cat.id), data);
+      }
+
+      for (const city of INITIAL_CITIES) {
+        batch.set(doc(db, 'cities', city.id), {
+          name: city.name,
+          province: city.province,
+        });
+      }
+
+      for (const biz of INITIAL_PARTNER_BUSINESSES) {
+        batch.set(doc(db, 'partnerBusinesses', biz.id), {
+          name: biz.name,
+          rubro: biz.rubro,
+          city: biz.city,
+          address: biz.address,
+          phone: biz.phone,
+        });
+      }
+
+      batch.set(doc(db, 'settings', 'subscription'), { ...DEFAULT_SUBSCRIPTION_CONFIG });
+
+      for (const pro of INITIAL_PROFESSIONALS) {
+        const kwHash = pro.reviewKeyword ? await hashReviewKeyword(pro.reviewKeyword) : '';
+        const prepared: Professional = {
+          ...pro,
+          ownerUid: authUser.uid,
+          reviewKeywordHash: kwHash || undefined,
+          reviewKeywordEnabled: Boolean(kwHash),
+          hasCapDocument: false,
+          verificationStatus: pro.verificationStatus === 'Verificado' ? 'Pendiente' : pro.verificationStatus,
+          tags: pro.tags.filter((t) => t !== 'Verificado'),
+          reviewCount: pro.reviews.length,
+          reviewSum: pro.reviews.reduce((acc, r) => acc + r.rating, 0),
+        };
+        batch.set(doc(db, 'professionals', pro.id), buildPublicProDoc(prepared, authUser.uid));
+        batch.set(
+          doc(db, 'professionals', pro.id, 'private', 'account'),
+          buildPrivateAccountDoc(prepared, authUser.uid)
+        );
+        for (const rev of pro.reviews) {
+          batch.set(doc(db, 'professionals', pro.id, 'reviews', rev.id), {
+            authorName: rev.authorName.slice(0, 80),
+            rating: rev.rating,
+            comment: rev.comment.slice(0, 800),
+            date: rev.date.slice(0, 20),
+            ...(rev.zone ? { zone: rev.zone.slice(0, 80) } : {}),
+          });
+        }
+      }
+
+      for (const req of INITIAL_REQUESTS) {
+        batch.set(doc(db, 'serviceRequests', req.id), {
+          clientName: req.clientName,
+          clientPhone: req.clientPhone,
+          category: req.category,
+          city: req.city,
+          description: req.description,
+          createdAt: req.createdAt,
+          takenByIds: req.takenByIds,
+        });
+      }
+
+      batch.set(doc(db, 'meta', 'seedStatus'), {
+        seeded: true,
+        seededAt: new Date().toISOString(),
+        seededBy: authUser.uid,
+      });
+
+      await batch.commit();
+      setIsDatabaseSeeded(true);
+      await loadPublicCatalog();
+      await loadAdminData();
+      showToast('¡Datos iniciales cargados en la nube! Ya son visibles para todos.');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'meta/seedStatus');
+    } finally {
+      setIsSeeding(false);
+    }
+  }, [authUser, isAdminAuthenticated, loadAdminData, loadPublicCatalog, showToast]);
+
+  // ── Actualización de perfil profesional ────────────────────────────────
+  const updateProfessional = useCallback(
+    async (id: string, patch: Partial<Professional>) => {
+      const existing = professionals.find((p) => p.id === id);
+      if (!existing) return;
+
+      const publicUpdate: Record<string, unknown> = {};
+      const privateUpdate: Record<string, unknown> = {};
+
+      const publicStringKeys: (keyof Professional)[] = [
+        'firstName',
+        'lastName',
+        'whatsapp',
+        'businessName',
+        'bio',
+        'baseCity',
+        'address',
+        'budgetPolicy',
+        'instagram',
+        'facebook',
+      ];
+      for (const key of publicStringKeys) {
+        if (patch[key] !== undefined) {
+          publicUpdate[key] = patch[key];
+        }
+      }
+
+      if (patch.workingZones !== undefined) {
+        publicUpdate.workingZones = patch.workingZones.slice(0, 30);
+        if (patch.baseCity === undefined && patch.workingZones.length > 0) {
+          publicUpdate.baseCity = patch.workingZones[0];
+        }
+      }
+      if (patch.categories !== undefined) publicUpdate.categories = patch.categories.slice(0, 15);
+      if (patch.gallery !== undefined) publicUpdate.gallery = patch.gallery.slice(0, 6);
+      if (patch.schedules !== undefined) publicUpdate.schedules = patch.schedules.slice(0, 10);
+      if (patch.paymentMethods !== undefined)
+        publicUpdate.paymentMethods = patch.paymentMethods.slice(0, 10);
+      if (patch.issuesInvoice !== undefined) publicUpdate.issuesInvoice = Boolean(patch.issuesInvoice);
+      if (patch.service24h !== undefined) publicUpdate.service24h = Boolean(patch.service24h);
+      if (patch.onboardingCompleted !== undefined)
+        publicUpdate.onboardingCompleted = Boolean(patch.onboardingCompleted);
+      if (patch.alertsEnabled !== undefined) publicUpdate.alertsEnabled = Boolean(patch.alertsEnabled);
+      if ('profileImage' in patch) {
+        publicUpdate.profileImage = patch.profileImage ? patch.profileImage : deleteField();
+      }
+      if (patch.reviewKeyword !== undefined) {
+        const cleanKw = patch.reviewKeyword.trim();
+        privateUpdate.reviewKeyword = cleanKw ? cleanKw : deleteField();
+        if (cleanKw) {
+          const hash = await hashReviewKeyword(cleanKw);
+          publicUpdate.reviewKeywordHash = hash;
+          publicUpdate.reviewKeywordEnabled = true;
+          patch.reviewKeywordHash = hash;
+          patch.reviewKeywordEnabled = true;
+        } else {
+          publicUpdate.reviewKeywordHash = deleteField();
+          publicUpdate.reviewKeywordEnabled = false;
+          patch.reviewKeywordHash = '';
+          patch.reviewKeywordEnabled = false;
+        }
+      }
+      if (patch.phone !== undefined) privateUpdate.phone = patch.phone.slice(0, 40);
+      if (patch.email !== undefined) privateUpdate.email = patch.email.slice(0, 160);
+
+      try {
+        if (Object.keys(publicUpdate).length > 0) {
+          await updateDoc(doc(db, 'professionals', id), publicUpdate);
+        }
+        if (Object.keys(privateUpdate).length > 0) {
+          await updateDoc(doc(db, 'professionals', id, 'private', 'account'), privateUpdate);
+        }
+        setProfessionals((prev) =>
+          prev.map((p) => {
+            if (p.id !== id) return p;
+            const nextZones = patch.workingZones ?? p.workingZones;
+            return {
+              ...p,
+              ...patch,
+              baseCity: patch.baseCity ?? (nextZones.length > 0 ? nextZones[0] : p.baseCity),
+            };
+          })
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
+      }
+    },
+    [professionals]
+  );
+
+  const uploadCapDocument = useCallback(
+    async (id: string, cap: CapDocument) => {
+      const target = professionals.find((p) => p.id === id);
+      const ownerUid = target?.ownerUid || authUser?.uid;
+      if (!ownerUid) return;
+
+      try {
+        await setDoc(doc(db, 'professionals', id, 'private', 'cap'), {
+          ownerUid,
+          fileName: cap.fileName.slice(0, 180),
+          mimeType: cap.mimeType.slice(0, 100),
+          sizeBytes: cap.sizeBytes,
+          dataUrl: cap.dataUrl,
+          uploadedAt: cap.uploadedAt.slice(0, 20),
+        });
+        await updateDoc(doc(db, 'professionals', id), {
+          hasCapDocument: true,
+          capUploadedAt: cap.uploadedAt.slice(0, 20),
+          verificationStatus: 'Pendiente',
+        });
+        setProfessionals((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  capDocument: cap,
+                  hasCapDocument: true,
+                  capUploadedAt: cap.uploadedAt,
+                  verificationStatus: 'Pendiente',
+                }
+              : p
+          )
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `professionals/${id}/private/cap`);
+      }
+    },
+    [authUser, professionals]
+  );
+
+  const deleteCapDocument = useCallback(async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'professionals', id, 'private', 'cap'));
+      await updateDoc(doc(db, 'professionals', id), {
+        hasCapDocument: false,
+        capUploadedAt: deleteField(),
+        verificationStatus: 'No iniciado',
+      });
+      setProfessionals((prev) =>
+        prev.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                capDocument: undefined,
+                hasCapDocument: false,
+                capUploadedAt: undefined,
+                verificationStatus: 'No iniciado',
+              }
+            : p
+        )
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `professionals/${id}/private/cap`);
+    }
+  }, []);
+
+  const loadCapDocument = useCallback(async (id: string): Promise<CapDocument | null> => {
+    try {
+      const snap = await getDoc(doc(db, 'professionals', id, 'private', 'cap'));
+      if (!snap.exists()) return null;
+      const d = snap.data();
+      const cap: CapDocument = {
+        fileName: d.fileName,
+        mimeType: d.mimeType,
+        sizeBytes: d.sizeBytes,
+        dataUrl: d.dataUrl,
+        uploadedAt: d.uploadedAt,
+      };
+      setProfessionals((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, capDocument: cap, hasCapDocument: true } : p))
+      );
+      return cap;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, `professionals/${id}/private/cap`);
+    }
+  }, []);
+
+  const loadProfessionalReviews = useCallback(async (id: string) => {
+    try {
+      const snap = await getDocs(
+        query(collection(db, 'professionals', id, 'reviews'), orderBy('date', 'desc'), limit(50))
+      );
+      const loaded: Review[] = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<Review, 'id'>),
+      }));
+      setProfessionals((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, reviews: loaded, reviewsLoaded: true } : p))
+      );
+    } catch (error) {
+      console.error('Error cargando reseñas:', error);
+    }
   }, []);
 
   const deleteProfessionalAccount = useCallback(
-    (id: string) => {
-      setProfessionals((prev) => prev.filter((p) => p.id !== id));
-      if (currentUserId === id) {
-        setCurrentUserId(null);
-        setRoute({ page: 'home' });
+    async (id: string) => {
+      try {
+        await deleteDoc(doc(db, 'professionals', id, 'private', 'cap')).catch(() => {});
+        await deleteDoc(doc(db, 'professionals', id, 'private', 'account')).catch(() => {});
+        await deleteDoc(doc(db, 'professionals', id));
+        setProfessionals((prev) => prev.filter((p) => p.id !== id));
+        if (currentUserId === id) {
+          setCurrentUserId(null);
+          setRoute({ page: 'home' });
+        }
+        showToast('Tu cuenta y todos tus datos fueron eliminados permanentemente.', 'info');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `professionals/${id}`);
       }
-      showToast('Tu cuenta y todos tus datos fueron eliminados permanentemente.', 'info');
     },
     [currentUserId, showToast]
   );
 
+  // ── Reseñas públicas ───────────────────────────────────────────────────
   const addReview = useCallback(
-    (professionalId: string, review: Omit<Review, 'id' | 'date'>) => {
-      const newReview: Review = {
-        ...review,
-        id: generateId('rev'),
-        date: new Date().toISOString().slice(0, 10),
+    async (professionalId: string, review: Omit<Review, 'id' | 'date'>) => {
+      const reviewId = generateId('rev');
+      const date = new Date().toISOString().slice(0, 10);
+      const payload: Record<string, unknown> = {
+        authorName: review.authorName.trim().slice(0, 80),
+        rating: review.rating,
+        comment: review.comment.trim().slice(0, 800),
+        date,
       };
-      setProfessionals((prev) =>
-        prev.map((p) =>
-          p.id === professionalId ? { ...p, reviews: [newReview, ...p.reviews] } : p
-        )
-      );
-      showToast('¡Gracias por dejar tu calificación!');
+      if (review.zone?.trim()) payload.zone = review.zone.trim().slice(0, 80);
+
+      try {
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'professionals', professionalId, 'reviews', reviewId), payload);
+        batch.update(doc(db, 'professionals', professionalId), {
+          reviewCount: increment(1),
+          reviewSum: increment(review.rating),
+        });
+        await batch.commit();
+
+        const newReview: Review = {
+          id: reviewId,
+          authorName: review.authorName.trim(),
+          rating: review.rating,
+          comment: review.comment.trim(),
+          date,
+          ...(review.zone?.trim() ? { zone: review.zone.trim() } : {}),
+        };
+        setProfessionals((prev) =>
+          prev.map((p) =>
+            p.id === professionalId
+              ? {
+                  ...p,
+                  reviews: [newReview, ...p.reviews],
+                  reviewCount: (p.reviewCount ?? p.reviews.length) + 1,
+                  reviewSum:
+                    (p.reviewSum ?? p.reviews.reduce((a, r) => a + r.rating, 0)) + review.rating,
+                }
+              : p
+          )
+        );
+        showToast('¡Gracias por dejar tu calificación!');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `professionals/${professionalId}/reviews/${reviewId}`);
+      }
     },
     [showToast]
   );
 
+  // ── Pedidos en tu zona ─────────────────────────────────────────────────
   const addServiceRequest = useCallback(
-    (req: Omit<ServiceRequest, 'id' | 'createdAt' | 'takenByIds'>) => {
-      const newReq: ServiceRequest = {
-        ...req,
-        id: generateId('req'),
-        createdAt: new Date().toISOString().slice(0, 10),
+    async (req: Omit<ServiceRequest, 'id' | 'createdAt' | 'takenByIds'>) => {
+      const id = generateId('req');
+      const createdAt = new Date().toISOString().slice(0, 10);
+      const data: Omit<ServiceRequest, 'id'> = {
+        clientName: req.clientName.trim().slice(0, 80),
+        clientPhone: req.clientPhone.trim().slice(0, 40),
+        category: req.category.trim().slice(0, 80),
+        city: req.city.trim().slice(0, 80),
+        description: req.description.trim().slice(0, 600),
+        createdAt,
         takenByIds: [],
       };
-      setRequests((prev) => [newReq, ...prev]);
-      showToast('¡Tu pedido fue publicado! Hasta 3 profesionales de la zona podrán tomarlo.');
+      try {
+        await setDoc(doc(db, 'serviceRequests', id), data);
+        setRequests((prev) => [{ id, ...data }, ...prev]);
+        showToast('¡Tu pedido fue publicado! Hasta 3 profesionales de la zona podrán tomarlo.');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `serviceRequests/${id}`);
+      }
     },
     [showToast]
   );
 
   const takeServiceRequest = useCallback(
-    (requestId: string, professionalId: string) => {
-      setRequests((prev) =>
-        prev.map((r) => {
-          if (r.id !== requestId) return r;
-          if (r.takenByIds.includes(professionalId) || r.takenByIds.length >= 3) return r;
-          return { ...r, takenByIds: [...r.takenByIds, professionalId] };
-        })
-      );
-      showToast('Tomaste este pedido. Ya podés contactar al cliente por WhatsApp.');
+    async (requestId: string, professionalId: string) => {
+      const target = requests.find((r) => r.id === requestId);
+      if (!target || target.takenByIds.includes(professionalId) || target.takenByIds.length >= 3) {
+        return;
+      }
+      const nextTaken = [...target.takenByIds, professionalId];
+      try {
+        await updateDoc(doc(db, 'serviceRequests', requestId), { takenByIds: nextTaken });
+        setRequests((prev) =>
+          prev.map((r) => (r.id === requestId ? { ...r, takenByIds: nextTaken } : r))
+        );
+        showToast('Tomaste este pedido. Ya podés contactar al cliente por WhatsApp.');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `serviceRequests/${requestId}`);
+      }
     },
-    [showToast]
+    [requests, showToast]
   );
 
+  // ── Sugerencias de zona ────────────────────────────────────────────────
   const suggestZone = useCallback(
-    (zoneName: string, province: string, suggestedBy?: string) => {
-      const suggestion: ZoneSuggestion = {
-        id: generateId('sug'),
-        zoneName: zoneName.trim(),
-        province: province.trim(),
-        suggestedBy: suggestedBy || 'Usuario',
+    async (zoneName: string, province: string, suggestedBy?: string) => {
+      const id = generateId('sug');
+      const data: Omit<ZoneSuggestion, 'id'> = {
+        zoneName: zoneName.trim().slice(0, 80),
+        province: province.trim().slice(0, 80) || 'Córdoba',
+        suggestedBy: (suggestedBy || 'Usuario').slice(0, 80),
         date: new Date().toISOString().slice(0, 10),
       };
-      setZoneSuggestions((prev) => [suggestion, ...prev]);
-      showToast(`¡Gracias! Recibimos tu sugerencia para sumar ${zoneName}.`);
+      try {
+        await setDoc(doc(db, 'zoneSuggestions', id), data);
+        setZoneSuggestions((prev) => [{ id, ...data }, ...prev]);
+        showToast(`¡Gracias! Recibimos tu sugerencia para sumar ${zoneName}.`);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `zoneSuggestions/${id}`);
+      }
     },
     [showToast]
   );
@@ -509,351 +1187,433 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDarkMode((prev) => !prev);
   }, []);
 
-  // Admin methods
-  const updateAdminCredentials = useCallback(
-    (username: string, password: string) => {
-      const cleanUser = username.trim();
-      if (!cleanUser || !password) return;
-      setAdminCredentials({ username: cleanUser, password });
-      showToast('Usuario y contraseña del administrador actualizados.');
-    },
-    [showToast]
-  );
-
-  const loginAdmin = useCallback(() => {
-    setIsAdminAuthenticated(true);
-    showToast('Acceso concedido al Panel de Administrador.');
-  }, [showToast]);
-
-  const logoutAdmin = useCallback(() => {
-    setIsAdminAuthenticated(false);
-    setRoute({ page: 'home' });
-    showToast('Saliste del Panel de Administrador.', 'info');
-  }, [showToast]);
-
+  // ── Acciones Admin (directo a Cloud Firestore) ─────────────────────────
   const toggleProfessionalVisibility = useCallback(
-    (id: string) => {
-      setProfessionals((prev) =>
-        prev.map((p) => {
-          if (p.id !== id) return p;
-          const next = !p.visible;
-          showToast(
-            next
-              ? `${p.firstName} ${p.lastName} ahora es visible en búsquedas públicas.`
-              : `${p.firstName} ${p.lastName} fue ocultado de las búsquedas públicas.`,
-            next ? 'success' : 'info'
-          );
-          return { ...p, visible: next };
-        })
-      );
+    async (id: string) => {
+      const target = professionals.find((p) => p.id === id);
+      if (!target) return;
+      const next = !target.visible;
+      try {
+        await updateDoc(doc(db, 'professionals', id), { visible: next });
+        setProfessionals((prev) => prev.map((p) => (p.id === id ? { ...p, visible: next } : p)));
+        showToast(
+          next
+            ? `${target.firstName} ${target.lastName} ahora es visible para todos.`
+            : `${target.firstName} ${target.lastName} fue ocultado de las búsquedas públicas.`,
+          next ? 'success' : 'info'
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
+      }
     },
-    [showToast]
+    [professionals, showToast]
   );
 
   const setProfessionalSubscriptionStatus = useCallback(
-    (id: string, status: SubscriptionStatus) => {
-      setProfessionals((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, subscriptionStatus: status } : p))
-      );
-      showToast(`Estado de pago actualizado a "${status}".`);
+    async (id: string, status: SubscriptionStatus) => {
+      try {
+        await updateDoc(doc(db, 'professionals', id), { subscriptionStatus: status });
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, subscriptionStatus: status } : p))
+        );
+        showToast(`Estado de pago actualizado a "${status}" en la nube.`);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
+      }
     },
     [showToast]
   );
 
-  const toggleProfessionalTag = useCallback((id: string, tag: string) => {
-    const cleanTag = tag.trim();
-    if (!cleanTag || cleanTag.toLowerCase() === 'verificado') return;
-    setProfessionals((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p;
-        const exists = p.tags.includes(cleanTag);
-        return {
-          ...p,
-          tags: exists ? p.tags.filter((t) => t !== cleanTag) : [...p.tags, cleanTag],
-        };
-      })
-    );
-  }, []);
+  const toggleProfessionalTag = useCallback(
+    async (id: string, tag: string) => {
+      const cleanTag = tag.trim();
+      if (!cleanTag || cleanTag.toLowerCase() === 'verificado') return;
+      const target = professionals.find((p) => p.id === id);
+      if (!target) return;
+      const nextTags = target.tags.includes(cleanTag)
+        ? target.tags.filter((t) => t !== cleanTag)
+        : [...target.tags, cleanTag];
+      try {
+        await updateDoc(doc(db, 'professionals', id), { tags: nextTags.slice(0, 15) });
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, tags: nextTags.slice(0, 15) } : p))
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
+      }
+    },
+    [professionals]
+  );
 
   const sendAdminMessage = useCallback(
-    (id: string, text: string) => {
+    async (id: string, text: string) => {
       const clean = text.trim();
       if (!clean) return;
-      setProfessionals((prev) =>
-        prev.map((p) =>
-          p.id === id
-            ? {
-                ...p,
-                adminMessages: [
-                  {
-                    id: generateId('msg'),
-                    text: clean,
-                    date: new Date().toISOString().slice(0, 10),
-                    read: false,
-                  },
-                  ...p.adminMessages,
-                ],
-              }
-            : p
-        )
-      );
-      showToast('Aviso interno enviado al Dashboard del profesional.');
+      const target = professionals.find((p) => p.id === id);
+      if (!target) return;
+      const nextMessages = [
+        {
+          id: generateId('msg'),
+          text: clean,
+          date: new Date().toISOString().slice(0, 10),
+          read: false,
+        },
+        ...target.adminMessages,
+      ].slice(0, 50);
+      try {
+        await updateDoc(doc(db, 'professionals', id, 'private', 'account'), {
+          adminMessages: nextMessages,
+        });
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, adminMessages: nextMessages } : p))
+        );
+        showToast('Aviso interno enviado al Dashboard del profesional.');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}/private/account`);
+      }
     },
-    [showToast]
+    [professionals, showToast]
   );
 
-  const markAdminMessagesRead = useCallback((id: string) => {
-    setProfessionals((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? { ...p, adminMessages: p.adminMessages.map((m) => ({ ...m, read: true })) }
-          : p
-      )
-    );
-  }, []);
+  const markAdminMessagesRead = useCallback(
+    async (id: string) => {
+      const target = professionals.find((p) => p.id === id);
+      if (!target) return;
+      const nextMessages = target.adminMessages.map((m) => ({ ...m, read: true }));
+      try {
+        await updateDoc(doc(db, 'professionals', id, 'private', 'account'), {
+          adminMessages: nextMessages,
+        });
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, adminMessages: nextMessages } : p))
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}/private/account`);
+      }
+    },
+    [professionals]
+  );
 
   const approvePremiumVerification = useCallback(
-    (id: string) => {
-      setProfessionals((prev) =>
-        prev.map((p) => {
-          if (p.id !== id) return p;
-          if (!p.capDocument || p.subscriptionStatus !== 'Al día') return p;
-          const nextTags = p.tags.includes('Verificado') ? p.tags : [...p.tags, 'Verificado'];
-          return {
-            ...p,
-            verificationStatus: 'Verificado',
-            capReviewNote: undefined,
-            tags: nextTags,
-            adminMessages: [
-              {
-                id: generateId('msg'),
-                text: '¡Felicitaciones! Revisamos tu Certificado de Antecedentes Penales (CAP) y tu perfil ya cuenta con la insignia Verificado Premium con prioridad en las búsquedas.',
-                date: new Date().toISOString().slice(0, 10),
-                read: false,
-              },
-              ...p.adminMessages,
-            ],
-          };
-        })
-      );
-      showToast('Profesional promovido a Verificado Premium.');
+    async (id: string) => {
+      const target = professionals.find((p) => p.id === id);
+      if (!target) return;
+      if ((!target.hasCapDocument && !target.capDocument) || target.subscriptionStatus !== 'Al día') {
+        return;
+      }
+      const nextTags = target.tags.includes('Verificado')
+        ? target.tags
+        : [...target.tags, 'Verificado'];
+      const nextMessages = [
+        {
+          id: generateId('msg'),
+          text: '¡Felicitaciones! Revisamos tu Certificado de Antecedentes Penales (CAP) y tu perfil ya cuenta con la insignia Verificado Premium con prioridad en las búsquedas.',
+          date: new Date().toISOString().slice(0, 10),
+          read: false,
+        },
+        ...target.adminMessages,
+      ].slice(0, 50);
+
+      try {
+        await updateDoc(doc(db, 'professionals', id), {
+          verificationStatus: 'Verificado',
+          tags: nextTags,
+        });
+        await updateDoc(doc(db, 'professionals', id, 'private', 'account'), {
+          capReviewNote: deleteField(),
+          adminMessages: nextMessages,
+        });
+        setProfessionals((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  verificationStatus: 'Verificado',
+                  capReviewNote: undefined,
+                  tags: nextTags,
+                  adminMessages: nextMessages,
+                }
+              : p
+          )
+        );
+        showToast('Profesional promovido a Verificado Premium en la nube.');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
+      }
     },
-    [showToast]
+    [professionals, showToast]
   );
 
   const rejectPremiumVerification = useCallback(
-    (id: string, reason?: string) => {
+    async (id: string, reason?: string) => {
+      const target = professionals.find((p) => p.id === id);
+      if (!target) return;
       const note =
         reason?.trim() ||
         'No pudimos validar tu Certificado de Antecedentes Penales (CAP). Revisá que sea legible, esté vigente y volvé a subirlo desde tu panel.';
-      setProfessionals((prev) =>
-        prev.map((p) => {
-          if (p.id !== id) return p;
-          return {
-            ...p,
-            verificationStatus: 'Rechazado',
-            capReviewNote: note,
-            tags: p.tags.filter((t) => t !== 'Verificado'),
-            adminMessages: [
-              {
-                id: generateId('msg'),
-                text: `Revisión de CAP: ${note}`,
-                date: new Date().toISOString().slice(0, 10),
-                read: false,
-              },
-              ...p.adminMessages,
-            ],
-          };
-        })
-      );
-      showToast('Se rechazó el CAP y se envió un aviso al profesional.', 'info');
+      const nextTags = target.tags.filter((t) => t !== 'Verificado');
+      const nextMessages = [
+        {
+          id: generateId('msg'),
+          text: `Revisión de CAP: ${note}`,
+          date: new Date().toISOString().slice(0, 10),
+          read: false,
+        },
+        ...target.adminMessages,
+      ].slice(0, 50);
+
+      try {
+        await updateDoc(doc(db, 'professionals', id), {
+          verificationStatus: 'Rechazado',
+          tags: nextTags,
+        });
+        await updateDoc(doc(db, 'professionals', id, 'private', 'account'), {
+          capReviewNote: note.slice(0, 500),
+          adminMessages: nextMessages,
+        });
+        setProfessionals((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  verificationStatus: 'Rechazado',
+                  capReviewNote: note,
+                  tags: nextTags,
+                  adminMessages: nextMessages,
+                }
+              : p
+          )
+        );
+        showToast('Se rechazó el CAP y se envió un aviso al profesional.', 'info');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
+      }
     },
-    [showToast]
+    [professionals, showToast]
   );
 
   const revokePremiumVerification = useCallback(
-    (id: string) => {
-      setProfessionals((prev) =>
-        prev.map((p) =>
-          p.id === id
-            ? {
-                ...p,
-                verificationStatus: 'Pendiente',
-                tags: p.tags.filter((t) => t !== 'Verificado'),
-              }
-            : p
-        )
-      );
-      showToast('Se quitó la insignia Verificado Premium del perfil.', 'info');
+    async (id: string) => {
+      const target = professionals.find((p) => p.id === id);
+      if (!target) return;
+      const nextTags = target.tags.filter((t) => t !== 'Verificado');
+      try {
+        await updateDoc(doc(db, 'professionals', id), {
+          verificationStatus: 'Pendiente',
+          tags: nextTags,
+        });
+        setProfessionals((prev) =>
+          prev.map((p) =>
+            p.id === id ? { ...p, verificationStatus: 'Pendiente', tags: nextTags } : p
+          )
+        );
+        showToast('Se quitó la insignia Verificado Premium del perfil.', 'info');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
+      }
     },
-    [showToast]
+    [professionals, showToast]
   );
 
+  // ── Categorías ─────────────────────────────────────────────────────────
   const addCategory = useCallback(
-    (name: string, description: string, iconName = 'Wrench', imageUrl?: string) => {
+    async (name: string, description: string, iconName = 'Wrench', imageUrl?: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
-      setCategories((prev) =>
-        sortCategoriesAlpha([
-          ...prev,
-          {
-            id: generateId('cat'),
-            name: cleanName,
-            description: description.trim(),
-            iconName,
-            ...(imageUrl ? { imageUrl } : {}),
-          },
-        ])
-      );
-      showToast(`Categoría "${cleanName}" agregada.`);
+      const id = generateId('cat');
+      const data: Record<string, unknown> = {
+        name: cleanName.slice(0, 80),
+        description: description.trim().slice(0, 300),
+        iconName: iconName.slice(0, 40),
+      };
+      if (imageUrl) data.imageUrl = imageUrl;
+      try {
+        await setDoc(doc(db, 'categories', id), data);
+        setCategories((prev) =>
+          sortCategoriesAlpha([
+            ...prev,
+            {
+              id,
+              name: cleanName,
+              description: description.trim(),
+              iconName,
+              ...(imageUrl ? { imageUrl } : {}),
+            },
+          ])
+        );
+        showToast(`Categoría "${cleanName}" guardada en la nube.`);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `categories/${id}`);
+      }
     },
     [showToast]
   );
 
   const updateCategory = useCallback(
-    (id: string, name: string, description: string, imageUrl?: string) => {
+    async (id: string, name: string, description: string, imageUrl?: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
-      setCategories((prev) => {
-        const old = prev.find((c) => c.id === id);
-        if (old && old.name !== cleanName) {
-          setProfessionals((pros) =>
-            pros.map((p) => ({
-              ...p,
-              categories: p.categories.map((cat) => (cat === old.name ? cleanName : cat)),
-            }))
-          );
-        }
-        return sortCategoriesAlpha(
-          prev.map((c) => {
-            if (c.id !== id) return c;
-            const next: Category = {
-              ...c,
-              name: cleanName,
-              description: description.trim(),
-            };
-            if (imageUrl) {
-              next.imageUrl = imageUrl;
-            } else {
-              delete next.imageUrl;
-            }
-            return next;
-          })
+      const old = categories.find((c) => c.id === id);
+      const data: Record<string, unknown> = {
+        name: cleanName.slice(0, 80),
+        description: description.trim().slice(0, 300),
+        iconName: old?.iconName || 'Wrench',
+      };
+      if (imageUrl) data.imageUrl = imageUrl;
+      try {
+        await setDoc(doc(db, 'categories', id), data);
+        setCategories((prev) =>
+          sortCategoriesAlpha(
+            prev.map((c) => {
+              if (c.id !== id) return c;
+              const next: Category = { ...c, name: cleanName, description: description.trim() };
+              if (imageUrl) next.imageUrl = imageUrl;
+              else delete next.imageUrl;
+              return next;
+            })
+          )
         );
-      });
-      showToast('Categoría actualizada.');
+        showToast('Categoría actualizada en la nube.');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `categories/${id}`);
+      }
     },
-    [showToast]
+    [categories, showToast]
   );
 
   const deleteCategory = useCallback(
-    (id: string) => {
-      setCategories((prev) => prev.filter((c) => c.id !== id));
-      showToast('Categoría eliminada.', 'info');
+    async (id: string) => {
+      try {
+        await deleteDoc(doc(db, 'categories', id));
+        setCategories((prev) => prev.filter((c) => c.id !== id));
+        showToast('Categoría eliminada de la nube.', 'info');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `categories/${id}`);
+      }
     },
     [showToast]
   );
 
+  // ── Ciudades ───────────────────────────────────────────────────────────
   const addCity = useCallback(
-    (name: string, province: string) => {
+    async (name: string, province: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
-      setCities((prev) => [
-        ...prev,
-        { id: generateId('city'), name: cleanName, province: province.trim() || 'Córdoba' },
-      ]);
-      showToast(`Ciudad "${cleanName}" agregada.`);
+      const id = generateId('city');
+      const data = {
+        name: cleanName.slice(0, 80),
+        province: (province.trim() || 'Córdoba').slice(0, 80),
+      };
+      try {
+        await setDoc(doc(db, 'cities', id), data);
+        setCities((prev) => [...prev, { id, ...data }]);
+        showToast(`Ciudad "${cleanName}" guardada en la nube.`);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `cities/${id}`);
+      }
     },
     [showToast]
   );
 
   const updateCity = useCallback(
-    (id: string, name: string, province: string) => {
-      setCities((prev) => {
-        const old = prev.find((c) => c.id === id);
-        if (old && old.name !== name.trim()) {
-          setProfessionals((pros) =>
-            pros.map((p) => ({
-              ...p,
-              baseCity: p.baseCity === old.name ? name.trim() : p.baseCity,
-              workingZones: p.workingZones.map((z) => (z === old.name ? name.trim() : z)),
-            }))
-          );
-        }
-        return prev.map((c) =>
-          c.id === id ? { ...c, name: name.trim(), province: province.trim() } : c
-        );
-      });
-      showToast('Ciudad actualizada.');
+    async (id: string, name: string, province: string) => {
+      const data = { name: name.trim().slice(0, 80), province: province.trim().slice(0, 80) };
+      try {
+        await setDoc(doc(db, 'cities', id), data);
+        setCities((prev) => prev.map((c) => (c.id === id ? { id, ...data } : c)));
+        showToast('Ciudad actualizada en la nube.');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `cities/${id}`);
+      }
     },
     [showToast]
   );
 
   const deleteCity = useCallback(
-    (id: string) => {
-      setCities((prev) => prev.filter((c) => c.id !== id));
-      showToast('Ciudad eliminada.', 'info');
+    async (id: string) => {
+      try {
+        await deleteDoc(doc(db, 'cities', id));
+        setCities((prev) => prev.filter((c) => c.id !== id));
+        showToast('Ciudad eliminada de la nube.', 'info');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `cities/${id}`);
+      }
     },
     [showToast]
   );
 
+  // ── Negocios adheridos (carteles del inicio) ───────────────────────────
   const addPartnerBusiness = useCallback(
-    (data: Omit<PartnerBusiness, 'id'>) => {
-      const cleanName = data.name.trim();
+    async (bizData: Omit<PartnerBusiness, 'id'>) => {
+      const cleanName = bizData.name.trim();
       if (!cleanName) return;
-      setPartnerBusinesses((prev) => [
-        ...prev,
-        {
-          id: generateId('biz'),
-          name: cleanName,
-          rubro: data.rubro.trim(),
-          city: data.city.trim(),
-          address: data.address.trim(),
-          phone: data.phone.trim(),
-        },
-      ]);
-      showToast(`Negocio "${cleanName}" agregado al inicio.`);
+      const id = generateId('biz');
+      const data = {
+        name: cleanName.slice(0, 100),
+        rubro: bizData.rubro.trim().slice(0, 100),
+        city: bizData.city.trim().slice(0, 80),
+        address: bizData.address.trim().slice(0, 160),
+        phone: bizData.phone.trim().slice(0, 50),
+      };
+      try {
+        await setDoc(doc(db, 'partnerBusinesses', id), data);
+        setPartnerBusinesses((prev) => [...prev, { id, ...data }]);
+        showToast(`Negocio "${cleanName}" guardado en la nube.`);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, `partnerBusinesses/${id}`);
+      }
     },
     [showToast]
   );
 
   const updatePartnerBusiness = useCallback(
-    (id: string, data: Omit<PartnerBusiness, 'id'>) => {
-      const cleanName = data.name.trim();
+    async (id: string, bizData: Omit<PartnerBusiness, 'id'>) => {
+      const cleanName = bizData.name.trim();
       if (!cleanName) return;
-      setPartnerBusinesses((prev) =>
-        prev.map((biz) =>
-          biz.id === id
-            ? {
-                ...biz,
-                name: cleanName,
-                rubro: data.rubro.trim(),
-                city: data.city.trim(),
-                address: data.address.trim(),
-                phone: data.phone.trim(),
-              }
-            : biz
-        )
-      );
-      showToast('Negocio actualizado.');
+      const data = {
+        name: cleanName.slice(0, 100),
+        rubro: bizData.rubro.trim().slice(0, 100),
+        city: bizData.city.trim().slice(0, 80),
+        address: bizData.address.trim().slice(0, 160),
+        phone: bizData.phone.trim().slice(0, 50),
+      };
+      try {
+        await setDoc(doc(db, 'partnerBusinesses', id), data);
+        setPartnerBusinesses((prev) => prev.map((biz) => (biz.id === id ? { id, ...data } : biz)));
+        showToast('Negocio actualizado en la nube.');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `partnerBusinesses/${id}`);
+      }
     },
     [showToast]
   );
 
   const deletePartnerBusiness = useCallback(
-    (id: string) => {
-      setPartnerBusinesses((prev) => prev.filter((biz) => biz.id !== id));
-      showToast('Negocio eliminado.', 'info');
+    async (id: string) => {
+      try {
+        await deleteDoc(doc(db, 'partnerBusinesses', id));
+        setPartnerBusinesses((prev) => prev.filter((biz) => biz.id !== id));
+        showToast('Negocio eliminado de la nube.', 'info');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `partnerBusinesses/${id}`);
+      }
     },
     [showToast]
   );
 
+  // ── Configuración global de suscripción y WhatsApp ─────────────────────
   const updateSubscriptionConfig = useCallback(
-    (patch: Partial<SubscriptionConfig>) => {
-      setSubscriptionConfig((prev) => ({ ...prev, ...patch }));
-      showToast('Configuración de suscripción guardada.');
+    async (patch: Partial<SubscriptionConfig>) => {
+      const next: SubscriptionConfig = { ...subscriptionConfig, ...patch };
+      try {
+        await setDoc(doc(db, 'settings', 'subscription'), next);
+        setSubscriptionConfig(next);
+        showToast('Configuración de suscripción guardada en la nube.');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, 'settings/subscription');
+      }
     },
-    [showToast]
+    [subscriptionConfig, showToast]
   );
 
   return (
@@ -868,6 +1628,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSearchCity,
         shouldScrollToResults,
         clearScrollFlag,
+        isLoadingData,
+        isSeeding,
+        isDatabaseSeeded,
+        authReady,
+        authUser,
         professionals,
         categories,
         cities,
@@ -877,11 +1642,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         zoneSuggestions,
         currentProfessional,
         isAdminAuthenticated,
-        registerProfessional,
-        loginProfessional,
-        loginWithGoogleSimulated,
+        loginWithGoogle,
         logoutProfessional,
         updateProfessional,
+        uploadCapDocument,
+        deleteCapDocument,
+        loadCapDocument,
+        loadProfessionalReviews,
         deleteProfessionalAccount,
         addReview,
         addServiceRequest,
@@ -889,10 +1656,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         suggestZone,
         darkMode,
         toggleDarkMode,
-        adminCredentials,
-        updateAdminCredentials,
-        loginAdmin,
         logoutAdmin,
+        seedInitialDataToCloud,
         toggleProfessionalVisibility,
         setProfessionalSubscriptionStatus,
         toggleProfessionalTag,

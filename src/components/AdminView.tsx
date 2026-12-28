@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Lock,
   LogOut,
@@ -22,8 +22,10 @@ import {
   ShieldCheck,
   Store,
   FileText,
+  Database,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { PRIMARY_ADMIN_EMAIL } from '../lib/firebase';
 import { SUGGESTED_TAGS } from '../data/seedData';
 import { SubscriptionStatus } from '../types';
 import {
@@ -116,10 +118,13 @@ function CategoryImagePicker({
 export function AdminView() {
   const {
     isAdminAuthenticated,
-    adminCredentials,
-    updateAdminCredentials,
-    loginAdmin,
+    authUser,
+    isDatabaseSeeded,
+    isSeeding,
+    seedInitialDataToCloud,
+    loginWithGoogle,
     logoutAdmin,
+    loadCapDocument,
     navigate,
     professionals,
     categories,
@@ -147,22 +152,11 @@ export function AdminView() {
     showToast,
   } = useApp();
 
-  // Estado Login Admin
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [loginError, setLoginError] = useState('');
-
   // Tabs del panel principal y vista de configuración (engranaje)
   const [activeTab, setActiveTab] = useState<'pros' | 'taxonomy' | 'partners' | 'settings'>('pros');
   const [settingsTab, setSettingsTab] = useState<'charts' | 'subscription' | 'security'>('charts');
   const [proFilter, setProFilter] = useState('');
-
-  // Form credenciales de administrador
-  const [currentAdminPass, setCurrentAdminPass] = useState('');
-  const [newAdminUser, setNewAdminUser] = useState(adminCredentials.username);
-  const [newAdminPass, setNewAdminPass] = useState('');
-  const [confirmAdminPass, setConfirmAdminPass] = useState('');
-  const [credsError, setCredsError] = useState('');
+  const [loadingCapId, setLoadingCapId] = useState<string | null>(null);
 
   // Modal mensaje interno
   const [messageTargetId, setMessageTargetId] = useState<string | null>(null);
@@ -213,47 +207,15 @@ export function AdminView() {
   const [adminWa, setAdminWa] = useState(subscriptionConfig.adminWhatsapp);
   const [dueWindow, setDueWindow] = useState(subscriptionConfig.dueWindowText);
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError('');
-    if (
-      username.trim() === adminCredentials.username &&
-      password === adminCredentials.password
-    ) {
-      loginAdmin();
-    } else {
-      setLoginError('Usuario o contraseña de administrador incorrectos.');
-    }
-  };
-
-  const handleSaveAdminCredentials = (e: React.FormEvent) => {
-    e.preventDefault();
-    setCredsError('');
-    if (currentAdminPass !== adminCredentials.password) {
-      setCredsError('La contraseña actual es incorrecta.');
-      return;
-    }
-    const cleanUser = newAdminUser.trim();
-    if (!cleanUser) {
-      setCredsError('El nombre de usuario no puede estar vacío.');
-      return;
-    }
-    const finalPassword = newAdminPass ? newAdminPass : adminCredentials.password;
-    if (newAdminPass) {
-      if (newAdminPass.length < 4) {
-        setCredsError('La nueva contraseña debe tener al menos 4 caracteres.');
-        return;
-      }
-      if (newAdminPass !== confirmAdminPass) {
-        setCredsError('Las contraseñas nuevas no coinciden.');
-        return;
-      }
-    }
-    updateAdminCredentials(cleanUser, finalPassword);
-    setCurrentAdminPass('');
-    setNewAdminPass('');
-    setConfirmAdminPass('');
-  };
+  useEffect(() => {
+    setPrice(String(subscriptionConfig.monthlyPrice));
+    setCbu(subscriptionConfig.cbu);
+    setAlias(subscriptionConfig.alias);
+    setBankName(subscriptionConfig.bankName);
+    setAccountHolder(subscriptionConfig.accountHolder);
+    setAdminWa(subscriptionConfig.adminWhatsapp);
+    setDueWindow(subscriptionConfig.dueWindowText);
+  }, [subscriptionConfig]);
 
   if (!isAdminAuthenticated) {
     return (
@@ -275,56 +237,40 @@ export function AdminView() {
             <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
               Acceso Administrador
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Panel privado de gestión de COCO-OFICIOS
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Panel privado conectado a la base de datos en la nube de COCO OFICIOS.
+              Ingresá con tu cuenta autorizada de Google.
             </p>
           </div>
 
-          {loginError && (
-            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-300 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
-              <span>{loginError}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Usuario
-              </label>
-              <input
-                required
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                autoComplete="username"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+          <button
+            type="button"
+            onClick={() => void loginWithGoogle('admin')}
+            className="w-full h-12 px-4 rounded-xl bg-[#2042a3] hover:bg-[#17317c] text-white font-bold text-sm flex items-center justify-center gap-3 transition-colors shadow-sm"
+          >
+            <svg className="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Contraseña
-              </label>
-              <input
-                required
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+              <path
+                fill="#34A853"
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
               />
-            </div>
-            <button
-              type="submit"
-              className="w-full h-11 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
-            >
-              Ingresar al panel
-            </button>
-          </form>
+              <path
+                fill="#FBBC05"
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+              />
+            </svg>
+            <span>Ingresar con Google</span>
+          </button>
 
-          {/* Nota discreta para entorno demo */}
           <p className="text-[11px] text-center text-slate-400">
-            Acceso actual editable desde el engranaje de configuración ({adminCredentials.username})
+            Cuenta autorizada: {PRIMARY_ADMIN_EMAIL}
           </p>
         </div>
       </div>
@@ -394,7 +340,6 @@ export function AdminView() {
               if (activeTab === 'settings') {
                 setActiveTab('pros');
               } else {
-                setNewAdminUser(adminCredentials.username);
                 setActiveTab('settings');
               }
             }}
@@ -446,6 +391,31 @@ export function AdminView() {
           </span>
         )}
       </div>
+
+      {!isDatabaseSeeded && (
+        <div className="rounded-2xl border border-[#2042a3]/25 dark:border-blue-500/30 bg-[#eef2fc] dark:bg-slate-800/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Database className="w-6 h-6 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+            <div className="text-sm text-slate-700 dark:text-slate-200 leading-snug">
+              <p className="font-bold text-[#2042a3] dark:text-blue-300">
+                Tu base de datos en la nube todavía está vacía
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                Hacé clic en el botón para cargar una sola vez tus categorías, ciudades, negocios
+                adheridos y perfiles de ejemplo en Cloud Firestore.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={isSeeding}
+            onClick={() => void seedInitialDataToCloud()}
+            className="px-5 py-2.5 rounded-xl bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+          >
+            {isSeeding ? 'Cargando en la nube...' : 'Cargar datos iniciales en la nube'}
+          </button>
+        </div>
+      )}
 
       {/* TAB 1: GESTIÓN DE PROFESIONALES */}
       {activeTab === 'pros' && (
@@ -513,11 +483,11 @@ export function AdminView() {
                     <strong>Zonas:</strong> {pro.workingZones.join(', ') || 'Sin asignar'}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-                    {pro.capDocument ? (
+                    {pro.hasCapDocument || pro.capDocument ? (
                       <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
                         <FileText className="w-3.5 h-3.5" />
                         <span>
-                          CAP cargado ({pro.capDocument.fileName}) ·{' '}
+                          CAP cargado{pro.capDocument?.fileName ? ` (${pro.capDocument.fileName})` : ''} ·{' '}
                           {pro.verificationStatus === 'Verificado'
                             ? 'Aprobado'
                             : pro.verificationStatus === 'Rechazado'
@@ -577,14 +547,29 @@ export function AdminView() {
                   </button>
 
                   {/* Verificación CAP / Verificado Premium */}
-                  {pro.capDocument && (
+                  {(pro.hasCapDocument || pro.capDocument) && (
                     <button
                       type="button"
-                      onClick={() => setCapTargetId(pro.id)}
-                      className="h-10 px-3 rounded-lg border border-[#2042a3]/30 dark:border-blue-500/40 bg-[#eef2fc] dark:bg-slate-800 text-xs font-bold text-[#2042a3] dark:text-blue-300 hover:bg-[#dfe7f9] dark:hover:bg-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap"
+                      disabled={loadingCapId === pro.id}
+                      onClick={async () => {
+                        if (!pro.capDocument) {
+                          setLoadingCapId(pro.id);
+                          try {
+                            const fetched = await loadCapDocument(pro.id);
+                            if (!fetched) {
+                              showToast('No se encontró el archivo CAP en la nube.', 'error');
+                              return;
+                            }
+                          } finally {
+                            setLoadingCapId(null);
+                          }
+                        }
+                        setCapTargetId(pro.id);
+                      }}
+                      className="h-10 px-3 rounded-lg border border-[#2042a3]/30 dark:border-blue-500/40 bg-[#eef2fc] dark:bg-slate-800 text-xs font-bold text-[#2042a3] dark:text-blue-300 hover:bg-[#dfe7f9] dark:hover:bg-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-60"
                     >
                       <FileText className="w-3.5 h-3.5" />
-                      <span>Ver CAP</span>
+                      <span>{loadingCapId === pro.id ? 'Abriendo...' : 'Ver CAP'}</span>
                     </button>
                   )}
                   {pro.verificationStatus === 'Verificado' && (
@@ -1411,99 +1396,61 @@ export function AdminView() {
             <div className="max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
               <div>
                 <h2 className="text-xl font-extrabold text-[#2042a3] dark:text-blue-400">
-                  Usuario y contraseña del Administrador
+                  Seguridad y Base de Datos en la Nube
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                  Actualizá tus credenciales de acceso al panel privado. Los cambios se
-                  aplican al instante para el próximo inicio de sesión.
+                  Tu panel ahora está protegido por autenticación real de Google y conectado a
+                  Cloud Firestore. Todos los cambios se guardan al instante para todos los usuarios.
                 </p>
               </div>
 
-              {credsError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-300 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
-                  <span>{credsError}</span>
+              <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-1.5 text-sm">
+                <p className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>Administrador conectado</span>
+                </p>
+                <p className="text-emerald-900/80 dark:text-emerald-200/80 text-xs">
+                  Cuenta: <strong>{authUser?.email || PRIMARY_ADMIN_EMAIL}</strong>
+                </p>
+                <p className="text-[11px] text-emerald-800/70 dark:text-emerald-300/70">
+                  Solo esta cuenta verificada de Google puede modificar categorías, negocios,
+                  ciudades, suscripciones o aprobar certificados CAP.
+                </p>
+              </div>
+
+              {!isDatabaseSeeded && (
+                <div className="rounded-xl border border-[#2042a3]/25 dark:border-blue-500/30 bg-[#eef2fc] dark:bg-slate-800/70 p-4 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <Database className="w-5 h-5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+                    <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p className="font-bold text-slate-900 dark:text-white mb-0.5">
+                        Base de datos recién conectada
+                      </p>
+                      Podés cargar de una sola vez las categorías, ciudades, negocios adheridos y
+                      perfiles iniciales de ejemplo en la nube para empezar a editarlos.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSeeding}
+                    onClick={() => void seedInitialDataToCloud()}
+                    className="px-4 py-2.5 rounded-xl bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c] transition-colors disabled:opacity-60"
+                  >
+                    {isSeeding ? 'Cargando datos en la nube...' : 'Cargar datos iniciales en la nube'}
+                  </button>
                 </div>
               )}
 
-              <form onSubmit={handleSaveAdminCredentials} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Contraseña actual *
-                  </label>
-                  <input
-                    required
-                    type="password"
-                    value={currentAdminPass}
-                    onChange={(e) => setCurrentAdminPass(e.target.value)}
-                    placeholder="Ingresá tu contraseña actual para confirmar"
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Usuario administrador *
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    value={newAdminUser}
-                    onChange={(e) => setNewAdminUser(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Nueva contraseña (opcional)
-                    </label>
-                    <input
-                      type="password"
-                      value={newAdminPass}
-                      onChange={(e) => setNewAdminPass(e.target.value)}
-                      placeholder="Dejar vacío para mantener"
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Repetir nueva contraseña
-                    </label>
-                    <input
-                      type="password"
-                      value={confirmAdminPass}
-                      onChange={(e) => setConfirmAdminPass(e.target.value)}
-                      placeholder="Confirmar contraseña"
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2 flex items-center gap-3">
-                  <button
-                    type="submit"
-                    className="px-6 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
-                  >
-                    Guardar credenciales
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewAdminUser(adminCredentials.username);
-                      setCurrentAdminPass('');
-                      setNewAdminPass('');
-                      setConfirmAdminPass('');
-                      setCredsError('');
-                      showToast('Cambios descartados.', 'info');
-                    }}
-                    className="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </form>
+              <div className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed pt-2 border-t border-slate-100 dark:border-slate-800">
+                <p className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  ¿Usás un dominio propio (como cocooficios.com)?
+                </p>
+                <p>
+                  Recordá agregar <strong className="text-slate-800 dark:text-slate-200">cocooficios.com</strong> en{' '}
+                  <em>Firebase Console → Authentication → Settings → Authorized domains</em> para
+                  que el inicio de sesión con Google funcione también en tu dominio propio.
+                </p>
+              </div>
             </div>
           )}
         </section>

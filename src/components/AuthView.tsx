@@ -1,68 +1,10 @@
-import { useState, useEffect } from 'react';
-import { AlertCircle, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export function AuthView({ initialMode }: { initialMode: 'register' | 'login' }) {
-  const {
-    registerProfessional,
-    loginProfessional,
-    loginWithGoogleSimulated,
-    setLegalModal,
-    navigate,
-  } = useApp();
+  const { loginWithGoogle, setLegalModal, navigate } = useApp();
 
-  const [mode, setMode] = useState<'register' | 'login'>(initialMode);
-  const [error, setError] = useState('');
-
-  // Campos de registro
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [repeatPassword, setRepeatPassword] = useState('');
-  const [acceptTerms, setAcceptTerms] = useState(false);
-
-  // Campos de login
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-
-  useEffect(() => {
-    setMode(initialMode);
-    setError('');
-  }, [initialMode]);
-
-  const handleRegisterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim()) {
-      setError('Por favor completá todos los campos obligatorios.');
-      return;
-    }
-    if (password.length < 4) {
-      setError('La contraseña debe tener al menos 4 caracteres.');
-      return;
-    }
-    if (password !== repeatPassword) {
-      setError('Las contraseñas no coinciden.');
-      return;
-    }
-    if (!acceptTerms) {
-      setError('Debés aceptar los términos, condiciones y normas de la comunidad.');
-      return;
-    }
-
-    const res = registerProfessional({ firstName, lastName, email, phone, password });
-    if (!res.ok) setError(res.error || 'No se pudo crear la cuenta.');
-  };
-
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    const res = loginProfessional(loginEmail, loginPassword);
-    if (!res.ok) setError(res.error || 'Credenciales incorrectas.');
-  };
+  const isRegister = initialMode === 'register';
 
   return (
     <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 sm:py-14 animate-fade-in">
@@ -75,23 +17,25 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
         <span>Volver al inicio</span>
       </button>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
-        <div className="text-center mb-6">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.05)] space-y-6">
+        <div className="text-center space-y-2">
+          <div className="w-12 h-12 rounded-2xl bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
+            <ShieldCheck className="w-6 h-6" />
+          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 tracking-tight">
-            {mode === 'register' ? 'Unite como profesional' : 'Iniciar sesión'}
+            {isRegister ? 'Unite como profesional' : 'Iniciar sesión'}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
-            {mode === 'register'
-              ? 'Publicá tus servicios con el primer mes gratis y recibí clientes directo en tu WhatsApp.'
-              : 'Ingresá a tu panel para gestionar tu perfil, pedidos y suscripción.'}
+          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            {isRegister
+              ? 'Publicá tus servicios con el primer mes gratis y recibí clientes directo en tu WhatsApp. Tu perfil se guarda en la nube y es visible desde cualquier dispositivo.'
+              : 'Ingresá con tu cuenta de Google para gestionar tu perfil público, reseñas, CAP y pedidos en tu zona.'}
           </p>
         </div>
 
-        {/* Botón Continuar con Google (simulado) */}
         <button
           type="button"
-          onClick={loginWithGoogleSimulated}
-          className="w-full h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-center gap-3 transition-colors mb-5"
+          onClick={() => void loginWithGoogle('professional')}
+          className="w-full h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center justify-center gap-3 transition-colors shadow-sm"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -114,224 +58,36 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
           <span>Continuar con Google</span>
         </button>
 
-        <div className="relative flex items-center gap-3 my-5">
-          <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-          <span className="text-xs font-medium text-slate-400">o con tu correo</span>
-          <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-        </div>
+        <p className="text-center text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Al continuar aceptás los{' '}
+          <button
+            type="button"
+            onClick={() => setLegalModal('terms')}
+            className="font-semibold text-[#2042a3] dark:text-blue-400 underline"
+          >
+            términos y condiciones
+          </button>{' '}
+          y las{' '}
+          <button
+            type="button"
+            onClick={() => setLegalModal('privacy')}
+            className="font-semibold text-[#2042a3] dark:text-blue-400 underline"
+          >
+            políticas de privacidad
+          </button>{' '}
+          de COCO OFICIOS.
+        </p>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-sm text-red-800 dark:text-red-300 flex items-start gap-2.5">
-            <AlertCircle className="w-4.5 h-4.5 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {mode === 'register' ? (
-          <form onSubmit={handleRegisterSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Nombre *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="Ej: Lucas"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Apellido *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="Ej: Díaz"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Email *
-              </label>
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tucorreo@ejemplo.com"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Teléfono *
-              </label>
-              <input
-                required
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Ej: 3549123456"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-              />
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
-                Es el número al que te van a escribir los clientes. No se publica hasta que
-                completes tu perfil.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Contraseña *
-                </label>
-                <input
-                  required
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Repetir contraseña *
-                </label>
-                <input
-                  required
-                  type="password"
-                  value={repeatPassword}
-                  onChange={(e) => setRepeatPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <label className="flex items-start gap-2.5 cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                checked={acceptTerms}
-                onChange={(e) => setAcceptTerms(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-[#2042a3] rounded"
-              />
-              <span className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Acepto los{' '}
-                <button
-                  type="button"
-                  onClick={() => setLegalModal('terms')}
-                  className="font-semibold text-[#2042a3] dark:text-blue-400 underline"
-                >
-                  términos y condiciones
-                </button>{' '}
-                y las normas de convivencia de COCO-OFICIOS.
-              </span>
-            </label>
-
-            <button
-              type="submit"
-              className="w-full h-12 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors mt-2"
-            >
-              Crear cuenta y completar perfil
-            </button>
-
-            <p className="text-center text-sm text-slate-600 dark:text-slate-400 pt-2">
-              ¿Ya tenés cuenta?{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('login');
-                  setError('');
-                }}
-                className="font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
-              >
-                Comenzar
-              </button>
-            </p>
-          </form>
-        ) : (
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Email
-              </label>
-              <input
-                required
-                type="email"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="tucorreo@ejemplo.com"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Contraseña
-              </label>
-              <input
-                required
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full h-12 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
-            >
-              Ingresar a mi cuenta
-            </button>
-
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
-              <p className="font-semibold text-slate-800 dark:text-slate-100">
-                Cuenta profesional de prueba (Juan Funes):
-              </p>
-              <p>
-                Email: <span className="font-semibold">juan.funes@correo.com</span> · Clave:{' '}
-                <span className="font-semibold">demo</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginEmail('juan.funes@correo.com');
-                  setLoginPassword('demo');
-                }}
-                className="text-[#2042a3] dark:text-blue-400 font-bold hover:underline"
-              >
-                Completar datos de prueba
-              </button>
-            </div>
-
-            <p className="text-center text-sm text-slate-600 dark:text-slate-400 pt-2">
-              ¿Todavía no tenés cuenta?{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('register');
-                  setError('');
-                }}
-                className="font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
-              >
-                Registrate gratis
-              </button>
-            </p>
-          </form>
-        )}
+        <p className="text-center text-sm text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+          {isRegister ? '¿Ya tenés cuenta? ' : '¿Todavía no tenés cuenta? '}
+          <button
+            type="button"
+            onClick={() => navigate({ page: 'auth', mode: isRegister ? 'login' : 'register' })}
+            className="font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
+          >
+            {isRegister ? 'Iniciar sesión' : 'Registrate gratis'}
+          </button>
+        </p>
       </div>
     </div>
   );

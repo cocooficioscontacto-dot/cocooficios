@@ -51,11 +51,12 @@ export interface CapDocument {
 
 export interface Professional {
   id: string;
+  ownerUid?: string;
   email: string;
-  password: string;
+  password?: string;
   firstName: string;
   lastName: string;
-  phone: string; // Número personal/registro
+  phone: string; // Número personal/registro (privado)
   whatsapp: string; // WhatsApp público para clientes
   businessName: string;
   bio: string;
@@ -78,8 +79,15 @@ export interface Professional {
   tags: string[]; // ej: Destacado, Verificado, Promo Mes Gratis, Recomendado
   adminMessages: AdminMessage[];
   reviews: Review[];
-  reviewKeyword?: string; // Palabra clave (solo letras y números) para habilitar reseñas
-  capDocument?: CapDocument; // Certificado de Antecedentes Penales (CAP)
+  reviewCount?: number;
+  reviewSum?: number;
+  reviewsLoaded?: boolean;
+  reviewKeyword?: string; // Palabra clave en claro (solo dueño y admin)
+  reviewKeywordHash?: string; // Hash SHA-256 público para validar sin exponer la clave
+  reviewKeywordEnabled?: boolean;
+  capDocument?: CapDocument; // Certificado de Antecedentes Penales (CAP) - solo dueño y admin
+  hasCapDocument?: boolean; // Indicador público sin exponer el archivo
+  capUploadedAt?: string;
   capReviewNote?: string; // Motivo de rechazo o nota interna de revisión
   registeredAt: string;
   onboardingCompleted: boolean;

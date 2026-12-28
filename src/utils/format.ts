@@ -62,6 +62,25 @@ export function getAverageRating(reviews: Review[]): number {
   return sum / reviews.length;
 }
 
+export function getProRatingStats(pro: {
+  reviews: Review[];
+  reviewCount?: number;
+  reviewSum?: number;
+}): { avg: number; count: number } {
+  if (pro.reviews.length > 0) {
+    return {
+      avg: getAverageRating(pro.reviews),
+      count: Math.max(pro.reviewCount ?? 0, pro.reviews.length),
+    };
+  }
+  const count = pro.reviewCount ?? 0;
+  const sum = pro.reviewSum ?? 0;
+  return {
+    avg: count > 0 ? sum / count : 0,
+    count,
+  };
+}
+
 export function getInitials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
 }
@@ -176,12 +195,13 @@ export function readImageAsDataUrl(file: File, maxDimension = 960): Promise<stri
 export function isPremiumVerified(pro: {
   verificationStatus: string;
   subscriptionStatus: string;
+  hasCapDocument?: boolean;
   capDocument?: { dataUrl?: string };
 }): boolean {
   return (
     pro.verificationStatus === 'Verificado' &&
     pro.subscriptionStatus === 'Al día' &&
-    Boolean(pro.capDocument?.dataUrl)
+    (Boolean(pro.hasCapDocument) || Boolean(pro.capDocument?.dataUrl))
   );
 }
 
@@ -192,7 +212,7 @@ export function formatFileSize(bytes: number): string {
 }
 
 const ALLOWED_CAP_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.doc', '.docx'];
-const MAX_CAP_BYTES = 2.5 * 1024 * 1024; // 2.5 MB para almacenamiento seguro en navegador
+const MAX_CAP_BYTES = 650 * 1024; // 650 KB para almacenamiento seguro en la nube (Firestore máx. 1 MB por doc)
 
 export function readCapDocumentAsDataUrl(file: File): Promise<{
   fileName: string;
@@ -217,20 +237,26 @@ export function readCapDocumentAsDataUrl(file: File): Promise<{
     );
   }
 
-  if (file.size > MAX_CAP_BYTES) {
+  if (!isImage && file.size > MAX_CAP_BYTES) {
     return Promise.reject(
-      new Error('El archivo supera el máximo permitido de 2,5 MB. Probá comprimirlo.')
+      new Error('El archivo supera el máximo permitido de 650 KB para guardarlo en la nube. Probá comprimir el PDF o subir una foto clara.')
     );
   }
 
   if (isImage) {
-    return readImageAsDataUrl(file, 1400).then((dataUrl) => ({
-      fileName: file.name,
-      mimeType: 'image/jpeg',
-      sizeBytes: Math.round((dataUrl.length * 3) / 4),
-      dataUrl,
-      uploadedAt: new Date().toISOString().slice(0, 10),
-    }));
+    return readImageAsDataUrl(file, 1000).then((dataUrl) => {
+      const approxBytes = Math.round((dataUrl.length * 3) / 4);
+      if (approxBytes > 700 * 1024) {
+        throw new Error('La imagen comprimida sigue siendo muy pesada. Probá con una foto más liviana.');
+      }
+      return {
+        fileName: file.name,
+        mimeType: 'image/jpeg',
+        sizeBytes: approxBytes,
+        dataUrl,
+        uploadedAt: new Date().toISOString().slice(0, 10),
+      };
+    });
   }
 
   return new Promise((resolve, reject) => {

@@ -13,7 +13,7 @@ import {
   Legend,
 } from 'recharts';
 import { useApp } from '../context/AppContext';
-import { formatARS, getAverageRating } from '../utils/format';
+import { formatARS, getProRatingStats, isPremiumVerified } from '../utils/format';
 
 const SUB_COLORS: Record<string, string> = {
   'Al día': '#16a34a',
@@ -40,9 +40,13 @@ export function AdminAnalyticsCharts() {
     const hidden = total - visible;
     const payingCount = professionals.filter((p) => p.subscriptionStatus === 'Al día').length;
     const estimatedMonthlyIncome = payingCount * subscriptionConfig.monthlyPrice;
-    const allReviews = professionals.flatMap((p) => p.reviews);
-    const avgRating = getAverageRating(allReviews);
-    const verifiedCount = professionals.filter((p) => p.tags.includes('Verificado')).length;
+    const totalReviews = professionals.reduce((acc, p) => acc + getProRatingStats(p).count, 0);
+    const totalRatingSum = professionals.reduce((acc, p) => {
+      const s = getProRatingStats(p);
+      return acc + s.avg * s.count;
+    }, 0);
+    const avgRating = totalReviews > 0 ? totalRatingSum / totalReviews : 0;
+    const verifiedCount = professionals.filter((p) => isPremiumVerified(p)).length;
 
     return {
       total,
@@ -50,7 +54,7 @@ export function AdminAnalyticsCharts() {
       hidden,
       payingCount,
       estimatedMonthlyIncome,
-      reviewsCount: allReviews.length,
+      reviewsCount: totalReviews,
       avgRating,
       requestsCount: requests.length,
       verifiedCount,

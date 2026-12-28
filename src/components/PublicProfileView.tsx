@@ -23,12 +23,13 @@ import {
   formatDateES,
   formatDaysShort,
   formatWhatsappDisplay,
-  getAverageRating,
+  getProRatingStats,
   getInitials,
   isPremiumVerified,
   isValidReviewKeyword,
   reviewKeywordMatches,
 } from '../utils/format';
+import { hashReviewKeyword } from '../utils/hash';
 import {
   VerifiedSealIcon,
   VerifiedPremiumBadge,
@@ -36,7 +37,14 @@ import {
 } from './VerificationBadge';
 
 export function PublicProfileView({ professionalId }: { professionalId: string }) {
-  const { professionals, navigate, addReview, cities, currentProfessional } = useApp();
+  const {
+    professionals,
+    navigate,
+    addReview,
+    loadProfessionalReviews,
+    cities,
+    currentProfessional,
+  } = useApp();
   const pro = professionals.find((p) => p.id === professionalId);
 
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
@@ -52,7 +60,10 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
     setKeywordInput('');
     setKeywordError('');
     setIsReviewUnlocked(false);
-  }, [pro?.id, pro?.reviewKeyword]);
+    if (pro && !pro.reviewsLoaded) {
+      void loadProfessionalReviews(pro.id);
+    }
+  }, [pro?.id, pro?.reviewKeyword, pro?.reviewKeywordHash, pro?.reviewsLoaded, loadProfessionalReviews]);
 
   if (!pro) {
     return (
@@ -74,15 +85,30 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
     );
   }
 
-  const avg = getAverageRating(pro.reviews);
+  const ratingStats = getProRatingStats(pro);
+  const avg = ratingStats.avg;
   const isOwner = currentProfessional?.id === pro.id;
   const rawWhatsapp = pro.whatsapp || pro.phone;
   const displayWhatsapp = formatWhatsappDisplay(rawWhatsapp);
 
   const configuredKeyword = (pro.reviewKeyword || '').trim();
-  const hasConfiguredKeyword = configuredKeyword.length > 0;
+  const configuredHash = (pro.reviewKeywordHash || '').trim();
+  const hasConfiguredKeyword = Boolean(
+    pro.reviewKeywordEnabled || configuredKeyword.length > 0 || configuredHash.length > 0
+  );
 
-  const handleUnlockReviews = (e: React.FormEvent) => {
+  const checkKeyword = async (entered: string): Promise<boolean> => {
+    if (configuredKeyword) {
+      return reviewKeywordMatches(configuredKeyword, entered);
+    }
+    if (configuredHash) {
+      const candidateHash = await hashReviewKeyword(entered);
+      return candidateHash === configuredHash;
+    }
+    return false;
+  };
+
+  const handleUnlockReviews = async (e: React.FormEvent) => {
     e.preventDefault();
     const entered = keywordInput.trim();
     if (!entered) {
@@ -93,7 +119,8 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
       setKeywordError('La palabra clave solo admite letras y números (sin símbolos ni espacios).');
       return;
     }
-    if (!reviewKeywordMatches(configuredKeyword, entered)) {
+    const ok = await checkKeyword(entered);
+    if (!ok) {
       setKeywordError(
         `Esa palabra clave no coincide. Revisala o pedísela nuevamente a ${pro.firstName}.`
       );
@@ -103,15 +130,16 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
     setIsReviewUnlocked(true);
   };
 
-  const handleReviewSubmit = (e: React.FormEvent) => {
+  const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hasConfiguredKeyword || !isReviewUnlocked || !reviewKeywordMatches(configuredKeyword, keywordInput)) {
+    const ok = isReviewUnlocked && (await checkKeyword(keywordInput));
+    if (!hasConfiguredKeyword || !ok) {
       setIsReviewUnlocked(false);
       setKeywordError('Validá nuevamente la palabra clave antes de publicar.');
       return;
     }
     if (!authorName.trim() || !comment.trim()) return;
-    addReview(pro.id, {
+    await addReview(pro.id, {
       authorName: authorName.trim(),
       rating,
       comment: comment.trim(),
