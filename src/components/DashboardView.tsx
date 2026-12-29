@@ -320,7 +320,7 @@ export function DashboardView() {
                   : currentProfessional.verificationStatus === 'Rechazado'
                     ? 'Tu CAP necesita ser reemplazado. Revisá la observación en el editor de tu perfil.'
                     : 'Ya recibimos tu CAP. Administración lo revisará para activar tu insignia Verificado Premium.'
-                : 'Si atendés en tu propio local o no hacés domicilios, no es necesario cargarlo. Es opcional para quienes quieran sumar la insignia Verificado Premium y generar mayor confianza.'}
+                : 'El CAP es solo para quienes realizan trabajos a domicilio (no es obligatorio al registrarte; podés cargarlo después). Si contás con local propio o no vas a domicilio, no es necesario.'}
             </p>
 
             <button
@@ -639,10 +639,22 @@ export function DashboardView() {
                 </div>
               </div>
 
-              <div className="px-3.5 py-2.5 rounded-lg bg-[#eef2fc] dark:bg-slate-900/70 border border-[#2042a3]/20 dark:border-blue-500/30 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                <strong>¿Cuándo no hace falta?</strong> Si contás con atención en tu propio local
-                o no realizás trabajos a domicilio, no es necesario cargar el certificado de
-                antecedentes penales.
+              <div className="px-4 py-3 rounded-lg bg-[#eef2fc] dark:bg-slate-900/70 border border-[#2042a3]/25 dark:border-blue-500/35 text-xs text-slate-700 dark:text-slate-200 leading-relaxed space-y-2">
+                <p className="font-bold text-[#2042a3] dark:text-blue-300">
+                  Importante sobre el Certificado de Antecedentes Penales (CAP):
+                </p>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>
+                    <strong>Solo para trabajos a domicilio:</strong> si ofrecés servicios o
+                    contás con <strong>local propio</strong> y no realizás trabajos a
+                    domicilio, <strong>no es necesario</strong> cargarlo.
+                  </li>
+                  <li>
+                    <strong>Sin apuro al registrarte:</strong> si realizás trabajos a
+                    domicilio, <strong>no es obligatorio subirlo en el momento del registro</strong>.
+                    Tenés tiempo para tramitarlo y cargarlo después desde este mismo panel.
+                  </li>
+                </ul>
               </div>
 
               {currentProfessional.verificationStatus === 'Rechazado' &&
@@ -775,20 +787,28 @@ export function DashboardView() {
                 </label>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                <span>Este documento es privado: solo lo ves vos y el administrador.</span>
+              <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Si necesitás ayuda o tenés alguna consulta, comunicate con nuestro número de
+                  atención al cliente.
+                </p>
                 <a
                   href={buildWhatsappUrl(
                     subscriptionConfig.adminWhatsapp,
-                    `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName} y ya cargué mi CAP para solicitar la insignia Verificado Premium en COCO-OFICIOS.`
+                    `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName} y tengo una consulta sobre el Certificado de Antecedentes Penales (CAP) en COCO-OFICIOS.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-bold text-[#2042a3] dark:text-blue-400 hover:underline"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#2042a3] hover:bg-[#17317c] text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
                 >
-                  Consultar por WhatsApp →
+                  <MessageCircle className="w-4 h-4 shrink-0" />
+                  <span>Atención al cliente</span>
                 </a>
               </div>
+
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Este documento es privado: solo lo ves vos y el administrador.
+              </p>
             </div>
 
             <div className="pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-3">
