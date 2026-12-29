@@ -16,26 +16,19 @@ import {
   AlertCircle,
   Settings,
   BarChart3,
-  CreditCard,
   ShieldCheck,
   Store,
   FileText,
   Database,
-  Clock,
-  Mail,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PRIMARY_ADMIN_EMAIL } from '../lib/firebase';
 import { SUGGESTED_TAGS } from '../data/seedData';
-import { SubscriptionStatus } from '../types';
 import {
   buildWhatsappUrl,
-  buildTrialExpiredMailtoUrl,
-  formatARS,
   formatDateES,
   getCategoryIcon,
   getCategoryIconLabel,
-  getFreeTrialStatus,
   isPremiumVerified,
   isValidCategoryIconName,
   suggestCategoryIconName,
@@ -67,7 +60,6 @@ export function AdminView() {
     zoneSuggestions,
     subscriptionConfig,
     toggleProfessionalVisibility,
-    setProfessionalSubscriptionStatus,
     toggleProfessionalTag,
     sendAdminMessage,
     approvePremiumVerification,
@@ -88,7 +80,7 @@ export function AdminView() {
 
   // Tabs del panel principal y vista de configuración (engranaje)
   const [activeTab, setActiveTab] = useState<'pros' | 'taxonomy' | 'partners' | 'settings'>('pros');
-  const [settingsTab, setSettingsTab] = useState<'charts' | 'subscription' | 'security'>('charts');
+  const [settingsTab, setSettingsTab] = useState<'charts' | 'contact' | 'security'>('charts');
   const [proFilter, setProFilter] = useState('');
   const [loadingCapId, setLoadingCapId] = useState<string | null>(null);
 
@@ -132,23 +124,11 @@ export function AdminView() {
   const [editBizCity, setEditBizCity] = useState('');
   const [editBizPhone, setEditBizPhone] = useState('');
 
-  // Form suscripción
-  const [price, setPrice] = useState(String(subscriptionConfig.monthlyPrice));
-  const [cbu, setCbu] = useState(subscriptionConfig.cbu);
-  const [alias, setAlias] = useState(subscriptionConfig.alias);
-  const [bankName, setBankName] = useState(subscriptionConfig.bankName);
-  const [accountHolder, setAccountHolder] = useState(subscriptionConfig.accountHolder);
+  // Contacto del proyecto
   const [adminWa, setAdminWa] = useState(subscriptionConfig.adminWhatsapp);
-  const [dueWindow, setDueWindow] = useState(subscriptionConfig.dueWindowText);
 
   useEffect(() => {
-    setPrice(String(subscriptionConfig.monthlyPrice));
-    setCbu(subscriptionConfig.cbu);
-    setAlias(subscriptionConfig.alias);
-    setBankName(subscriptionConfig.bankName);
-    setAccountHolder(subscriptionConfig.accountHolder);
     setAdminWa(subscriptionConfig.adminWhatsapp);
-    setDueWindow(subscriptionConfig.dueWindowText);
   }, [subscriptionConfig]);
 
   if (!isAdminAuthenticated) {
@@ -228,17 +208,10 @@ export function AdminView() {
     setMessageTargetId(null);
   };
 
-  const handleSaveSubscription = (e: React.FormEvent) => {
+  const handleSaveContact = (e: React.FormEvent) => {
     e.preventDefault();
-    const numericPrice = Math.max(0, Number(price) || 10000);
     updateSubscriptionConfig({
-      monthlyPrice: numericPrice,
-      cbu: cbu.trim(),
-      alias: alias.trim(),
-      bankName: bankName.trim(),
-      accountHolder: accountHolder.trim(),
       adminWhatsapp: adminWa.trim(),
-      dueWindowText: dueWindow.trim(),
     });
   };
 
@@ -275,7 +248,7 @@ export function AdminView() {
                 : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#2042a3] hover:text-[#2042a3] dark:hover:text-blue-400'
             }`}
             aria-label="Configuración del panel de administración"
-            title="Configuración, gráficos y suscripción"
+            title="Configuración, gráficos y contacto"
           >
             <Settings className="w-5 h-5" />
           </button>
@@ -290,7 +263,7 @@ export function AdminView() {
         </div>
       </div>
 
-      {/* Tabs principales (Suscripción y Cobros migrado al engranaje de configuración) */}
+      {/* Tabs principales */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800">
         {[
           { id: 'pros', label: `Profesionales (${professionals.length})` },
@@ -389,7 +362,7 @@ export function AdminView() {
                       <StandardProfileBadge />
                     )}
                     {pro.tags
-                      .filter((tag) => tag !== 'Verificado')
+                      .filter((tag) => tag !== 'Verificado' && tag !== 'Promo Mes Gratis')
                       .map((tag) => (
                         <span
                           key={tag}
@@ -431,23 +404,6 @@ export function AdminView() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                  {/* Selector estado de pago */}
-                  <select
-                    value={pro.subscriptionStatus}
-                    onChange={(e) =>
-                      setProfessionalSubscriptionStatus(
-                        pro.id,
-                        e.target.value as SubscriptionStatus
-                      )
-                    }
-                    className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100"
-                    aria-label="Estado de suscripción"
-                  >
-                    <option value="Mes gratis activo">Mes gratis activo</option>
-                    <option value="Al día">Al día</option>
-                    <option value="Pendiente">Pendiente</option>
-                    <option value="Pausada">Pausada</option>
-                  </select>
 
                   {/* Toggle Visible / Invisible */}
                   <button
@@ -532,10 +488,7 @@ export function AdminView() {
                   <a
                     href={buildWhatsappUrl(
                       pro.whatsapp || pro.phone,
-                      pro.subscriptionStatus === 'Pendiente' &&
-                        getFreeTrialStatus(pro.registeredAt).isExpired
-                        ? `Hola ${pro.firstName}! Te escribimos de COCO OFICIOS para avisarte que se cumplió tu mes de prueba gratis y tu perfil pasó a modo invisible. Para volver a figurar visible, envianos tu comprobante de pago por acá y apenas lo recibamos te reactivamos.`
-                        : `Hola ${pro.firstName}! Te escribimos desde la administración de COCO-OFICIOS.`
+                      `Hola ${pro.firstName}! Te escribimos desde la administración de COCO-OFICIOS.`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -544,59 +497,6 @@ export function AdminView() {
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>WhatsApp</span>
                   </a>
-
-                  {/* Contador de días del mes gratis (o aviso email si venció) */}
-                  {(() => {
-                    const trial = getFreeTrialStatus(pro.registeredAt);
-                    if (pro.subscriptionStatus === 'Mes gratis activo') {
-                      const tone = trial.isExpired
-                        ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
-                        : trial.daysRemaining <= 7
-                          ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
-                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
-                      return (
-                        <span
-                          title={
-                            trial.expiresAtIso
-                              ? `Vence el ${formatDateES(trial.expiresAtIso)}`
-                              : 'Contador de 30 días de prueba gratis'
-                          }
-                          className={`h-10 px-3 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap ${tone}`}
-                        >
-                          <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            {trial.isExpired
-                              ? '0 días · Vencido'
-                              : `${trial.daysRemaining} ${trial.daysRemaining === 1 ? 'día' : 'días'}`}
-                          </span>
-                        </span>
-                      );
-                    }
-                    if (pro.subscriptionStatus === 'Pendiente' && trial.isExpired) {
-                      return (
-                        <>
-                          <span
-                            title={`Mes gratis finalizado el ${formatDateES(trial.expiresAtIso)}`}
-                            className="h-10 px-3 rounded-lg border bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
-                          >
-                            <Clock className="w-3.5 h-3.5 shrink-0" />
-                            <span>Mes vencido</span>
-                          </span>
-                          {pro.email && (
-                            <a
-                              href={buildTrialExpiredMailtoUrl(pro.email, pro.firstName)}
-                              title={`Enviar aviso por email a ${pro.email}`}
-                              className="h-10 px-3 rounded-lg border border-red-200 dark:border-red-900 bg-white dark:bg-slate-800 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center gap-1.5 whitespace-nowrap"
-                            >
-                              <Mail className="w-3.5 h-3.5 shrink-0" />
-                              <span>Email</span>
-                            </a>
-                          )}
-                        </>
-                      );
-                    }
-                    return null;
-                  })()}
                 </div>
               </div>
               );
@@ -1214,13 +1114,13 @@ export function AdminView() {
         </section>
       )}
 
-      {/* VISTA DEL ENGRANAJE: CONFIGURACIÓN, GRÁFICOS, SUSCRIPCIÓN Y ACCESO ADMIN */}
+      {/* VISTA DEL ENGRANAJE: CONFIGURACIÓN, GRÁFICOS, CONTACTO Y ACCESO ADMIN */}
       {activeTab === 'settings' && (
         <section className="space-y-6 animate-fade-in">
           <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-fit">
             {[
               { id: 'charts', label: 'Gráficos de gestión', icon: BarChart3 },
-              { id: 'subscription', label: 'Suscripción y Cobros', icon: CreditCard },
+              { id: 'contact', label: 'Contacto', icon: MessageCircle },
               { id: 'security', label: 'Usuario y Contraseña', icon: ShieldCheck },
             ].map((sub) => {
               const Icon = sub.icon;
@@ -1245,105 +1145,22 @@ export function AdminView() {
 
           {settingsTab === 'charts' && <AdminAnalyticsCharts />}
 
-          {settingsTab === 'subscription' && (
+          {settingsTab === 'contact' && (
             <div className="max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
               <div>
                 <h2 className="text-xl font-extrabold text-[#2042a3] dark:text-blue-400">
-                  Configuración de Suscripción y Cobros
+                  Contacto oficial del proyecto
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                  Estos datos se muestran automáticamente dentro del Dashboard de cada
-                  profesional registrado.
+                  Enlace de WhatsApp principal utilizado en el sitio para consultas generales y
+                  soporte.
                 </p>
               </div>
 
-              <form onSubmit={handleSaveSubscription} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Precio mensual (ARS)
-                    </label>
-                    <input
-                      required
-                      type="number"
-                      min={0}
-                      step={500}
-                      value={price}
-                      onChange={(e) => setPrice(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
-                    />
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-                      Vista previa: {formatARS(Number(price) || 0)} ARS
-                    </p>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Ventana de vencimiento
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={dueWindow}
-                      onChange={(e) => setDueWindow(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      CBU / CVU
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={cbu}
-                      onChange={(e) => setCbu(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Alias
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={alias}
-                      onChange={(e) => setAlias(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
+              <form onSubmit={handleSaveContact} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Banco / Billetera
-                  </label>
-                  <input
-                    type="text"
-                    value={bankName}
-                    onChange={(e) => setBankName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Titular de la cuenta
-                  </label>
-                  <input
-                    type="text"
-                    value={accountHolder}
-                    onChange={(e) => setAccountHolder(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    WhatsApp principal del proyecto / comprobantes
+                    WhatsApp principal del proyecto
                   </label>
                   <input
                     type="text"
@@ -1362,7 +1179,7 @@ export function AdminView() {
                     type="submit"
                     className="px-6 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
                   >
-                    Guardar configuración
+                    Guardar contacto
                   </button>
                 </div>
               </form>
@@ -1391,7 +1208,7 @@ export function AdminView() {
                 </p>
                 <p className="text-[11px] text-emerald-800/70 dark:text-emerald-300/70">
                   Solo esta cuenta verificada de Google puede modificar categorías, negocios,
-                  ciudades, suscripciones o aprobar certificados CAP.
+                  ciudades o aprobar certificados CAP.
                 </p>
               </div>
 
@@ -1465,7 +1282,7 @@ export function AdminView() {
                 rows={4}
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
-                placeholder="Ej: Recordá enviar el comprobante de tu cuota mensual antes del día 10."
+                placeholder="Ej: ¡Bienvenido a COCO-OFICIOS! Recordá sumar fotos de tus trabajos para destacar tu perfil."
                 className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
               />
               <div className="flex justify-end gap-2">
@@ -1575,7 +1392,7 @@ export function AdminView() {
           professionalName={`${capTarget.firstName} ${capTarget.lastName}`}
           onClose={() => setCapTargetId(null)}
           adminControls={{
-            isAccountUpToDate: capTarget.subscriptionStatus === 'Al día',
+            isAccountUpToDate: true,
             isAlreadyVerified: isPremiumVerified(capTarget),
             onApprove: () => {
               approvePremiumVerification(capTarget.id);

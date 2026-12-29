@@ -67,10 +67,9 @@ export function LegalModals() {
                 en la ejecución de los trabajos acordados entre las partes.
               </p>
               <p>
-                <strong>3. Suscripción de profesionales.</strong> Cada profesional cuenta con
-                un primer mes de prueba gratuito. Luego, para mantener su perfil visible en
-                las búsquedas públicas, abona una cuota mensual fija por transferencia
-                bancaria del 1 al 10 de cada mes.
+                <strong>3. Registro de profesionales.</strong> Crear y publicar un perfil
+                profesional en COCO-OFICIOS es actualmente gratuito y sin comisiones por
+                trabajo realizado.
               </p>
               <p>
                 <strong>4. Responsabilidad y reputación.</strong> Los profesionales se

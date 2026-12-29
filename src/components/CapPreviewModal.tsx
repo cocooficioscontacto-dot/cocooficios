@@ -1,4 +1,4 @@
-import { X, Download, FileText, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
+import { X, Download, FileText, CheckCircle2, XCircle } from 'lucide-react';
 import { CapDocument } from '../types';
 import { formatDateES, formatFileSize } from '../utils/format';
 
@@ -103,14 +103,7 @@ export function CapPreviewModal({
         {adminControls && (
           <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
             <div className="text-xs">
-              {!adminControls.isAccountUpToDate ? (
-                <p className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-300 font-semibold">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>
-                    La cuenta debe estar en estado «Al día» para otorgar Verificado Premium.
-                  </span>
-                </p>
-              ) : adminControls.isAlreadyVerified ? (
+              {adminControls.isAlreadyVerified ? (
                 <p className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Este profesional ya cuenta con insignia Verificado Premium.</span>
@@ -132,9 +125,8 @@ export function CapPreviewModal({
               </button>
               <button
                 type="button"
-                disabled={!adminControls.isAccountUpToDate}
                 onClick={adminControls.onApprove}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c] transition-colors"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>

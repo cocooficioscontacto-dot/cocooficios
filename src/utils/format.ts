@@ -499,13 +499,12 @@ export async function readGalleryImageAsDataUrl(file: File): Promise<string> {
 
 export function isPremiumVerified(pro: {
   verificationStatus: string;
-  subscriptionStatus: string;
+  subscriptionStatus?: string;
   hasCapDocument?: boolean;
   capDocument?: { dataUrl?: string };
 }): boolean {
   return (
     pro.verificationStatus === 'Verificado' &&
-    pro.subscriptionStatus === 'Al día' &&
     (Boolean(pro.hasCapDocument) || Boolean(pro.capDocument?.dataUrl))
   );
 }

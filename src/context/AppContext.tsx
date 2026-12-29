@@ -44,10 +44,8 @@ import {
 } from '../data/seedData';
 import {
   generateId,
-  getFreeTrialStatus,
   MAX_GALLERY_IMAGES,
   suggestCategoryIconName,
-  TRIAL_EXPIRED_MESSAGE,
 } from '../utils/format';
 import { hashReviewKeyword } from '../utils/hash';
 import {
@@ -838,73 +836,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         })
       );
 
-      let expiredCount = 0;
-      const updatedPros = await Promise.all(
-        prosWithPrivate.map(async (pro) => {
-          if (
-            pro.subscriptionStatus === 'Mes gratis activo' &&
-            getFreeTrialStatus(pro.registeredAt).isExpired
-          ) {
-            const hasExpiredNotice = pro.adminMessages.some((m) =>
-              m.text.includes('Se cumplió tu mes de prueba gratis')
-            );
-            const nextMessages = hasExpiredNotice
-              ? pro.adminMessages
-              : [
-                  {
-                    id: generateId('msg'),
-                    text: TRIAL_EXPIRED_MESSAGE,
-                    date: new Date().toISOString().slice(0, 10),
-                    read: false,
-                  },
-                  ...pro.adminMessages,
-                ].slice(0, 50);
-
-            try {
-              await updateDoc(doc(db, 'professionals', pro.id), {
-                visible: false,
-                subscriptionStatus: 'Pendiente',
-              });
-              if (!hasExpiredNotice) {
-                await updateDoc(doc(db, 'professionals', pro.id, 'private', 'account'), {
-                  adminMessages: nextMessages,
-                });
-              }
-              expiredCount += 1;
-              return {
-                ...pro,
-                visible: false,
-                subscriptionStatus: 'Pendiente' as SubscriptionStatus,
-                adminMessages: nextMessages,
-              };
-            } catch (err) {
-              console.error('Error al vencer mes gratis de', pro.id, err);
-              return pro;
-            }
-          }
-          return pro;
-        })
-      );
-
-      if (expiredCount > 0) {
-        showToast(
-          expiredCount === 1
-            ? '1 profesional cumplió su mes gratis, pasó a modo invisible y recibió el aviso en su perfil.'
-            : `${expiredCount} profesionales cumplieron su mes gratis, pasaron a modo invisible y recibieron el aviso en su perfil.`,
-          'info'
-        );
-      }
-
       hasCloudDataRef.current = true;
       setIsQuotaExceeded(false);
-      setProfessionals(updatedPros);
+      setProfessionals(prosWithPrivate);
       setRequests(
         reqSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceRequest, 'id'>) }))
       );
       setZoneSuggestions(
         sugSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ZoneSuggestion, 'id'>) }))
       );
-      return updatedPros;
+      return prosWithPrivate;
     } catch (error) {
       if (isQuotaExceededError(error)) {
         console.warn('Cuota diaria de lecturas de Firestore alcanzada en panel admin.');
@@ -919,7 +860,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     adminLoadInFlightRef.current = task;
     return task;
-  }, [notifyQuotaExceeded, showToast]);
+  }, [notifyQuotaExceeded]);
 
   const loadSignedInProfessional = useCallback(async (user: User) => {
     try {
@@ -1141,7 +1082,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           facebook: '',
           visible: true,
           subscriptionStatus: 'Mes gratis activo',
-          tags: ['Promo Mes Gratis'],
+          tags: [],
           adminMessages: [],
           reviews: [],
           reviewCount: 0,
@@ -1832,7 +1773,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const target = professionals.find((p) => p.id === id);
       if (!target) return;
-      if ((!target.hasCapDocument && !target.capDocument) || target.subscriptionStatus !== 'Al día') {
+      if (!target.hasCapDocument && !target.capDocument) {
         return;
       }
       const nextTags = target.tags.includes('Verificado')

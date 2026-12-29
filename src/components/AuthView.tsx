@@ -27,7 +27,7 @@ export function AuthView({ initialMode }: { initialMode: 'register' | 'login' })
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             {isRegister
-              ? 'Publicá tus servicios con el primer mes gratis y recibí clientes directo en tu WhatsApp. Tu perfil se guarda en la nube y es visible desde cualquier dispositivo.'
+              ? 'Creá tu perfil gratis, sin comisiones ni costos, y recibí clientes directo en tu WhatsApp. Tu perfil se guarda en la nube y es visible desde cualquier dispositivo.'
               : 'Ingresá con tu cuenta de Google para gestionar tu perfil público, reseñas, CAP y pedidos en tu zona.'}
           </p>
         </div>

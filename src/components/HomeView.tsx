@@ -465,7 +465,7 @@ export function HomeView() {
               const ratingStats = getProRatingStats(pro);
               const avg = ratingStats.avg;
               const premium = isPremiumVerified(pro);
-              const extraTag = pro.tags.find((t) => t !== 'Verificado');
+              const extraTag = pro.tags.find((t) => t !== 'Verificado' && t !== 'Promo Mes Gratis');
               return (
                 <article
                   key={pro.id}
@@ -789,7 +789,7 @@ export function HomeView() {
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-sm sm:text-base font-medium text-white/95">
               {[
-                'Publicá gratis (1er mes gratis)',
+                'Creá tu perfil 100% gratis',
                 'Sin comisiones ocultas',
                 'Elegís qué trabajos vas a tomar',
                 'Contacto directo con clientes',

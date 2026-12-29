@@ -69,7 +69,7 @@ export function Header() {
                 }
                 className="whitespace-nowrap shrink-0 transition-colors text-slate-700 dark:text-slate-200 hover:text-[#2042a3] dark:hover:text-blue-400"
               >
-                Ofrecer servicios
+                Ofrecé tu servicio gratis
               </button>
             </nav>
 
@@ -215,7 +215,7 @@ export function Header() {
                 }
                 className="block w-full text-left px-3 py-3 text-base font-medium text-slate-800 dark:text-slate-100 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                Ofrecer servicios
+                Ofrecé tu servicio gratis
               </button>
               <div className="pt-2">
                 <button

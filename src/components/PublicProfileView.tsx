@@ -213,7 +213,7 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                 <StandardProfileBadge size="md" />
               )}
               {pro.tags
-                .filter((tag) => tag !== 'Verificado')
+                .filter((tag) => tag !== 'Verificado' && tag !== 'Promo Mes Gratis')
                 .map((tag) => (
                   <span key={tag} className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                     <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">

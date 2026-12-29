@@ -62,7 +62,6 @@ export const DAY_OPTIONS: { key: DayKey; label: string }[] = [
 export const SUGGESTED_TAGS = [
   'Destacado',
   'Verificado',
-  'Promo Mes Gratis',
   'Recomendado',
 ];
 

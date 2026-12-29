@@ -13,14 +13,7 @@ import {
   Legend,
 } from 'recharts';
 import { useApp } from '../context/AppContext';
-import { formatARS, getProRatingStats, isPremiumVerified } from '../utils/format';
-
-const SUB_COLORS: Record<string, string> = {
-  'Al día': '#16a34a',
-  'Mes gratis activo': '#2042a3',
-  Pendiente: '#d97706',
-  Pausada: '#dc2626',
-};
+import { getProRatingStats, isPremiumVerified } from '../utils/format';
 
 const VIS_COLORS = ['#16a34a', '#64748b'];
 
@@ -30,7 +23,6 @@ export function AdminAnalyticsCharts() {
     categories,
     cities,
     requests,
-    subscriptionConfig,
     darkMode,
   } = useApp();
 
@@ -38,8 +30,6 @@ export function AdminAnalyticsCharts() {
     const total = professionals.length;
     const visible = professionals.filter((p) => p.visible).length;
     const hidden = total - visible;
-    const payingCount = professionals.filter((p) => p.subscriptionStatus === 'Al día').length;
-    const estimatedMonthlyIncome = payingCount * subscriptionConfig.monthlyPrice;
     const totalReviews = professionals.reduce((acc, p) => acc + getProRatingStats(p).count, 0);
     const totalRatingSum = professionals.reduce((acc, p) => {
       const s = getProRatingStats(p);
@@ -52,29 +42,12 @@ export function AdminAnalyticsCharts() {
       total,
       visible,
       hidden,
-      payingCount,
-      estimatedMonthlyIncome,
       reviewsCount: totalReviews,
       avgRating,
       requestsCount: requests.length,
       verifiedCount,
     };
-  }, [professionals, requests, subscriptionConfig.monthlyPrice]);
-
-  const subscriptionData = useMemo(() => {
-    const counts: Record<string, number> = {
-      'Al día': 0,
-      'Mes gratis activo': 0,
-      Pendiente: 0,
-      Pausada: 0,
-    };
-    professionals.forEach((p) => {
-      counts[p.subscriptionStatus] = (counts[p.subscriptionStatus] || 0) + 1;
-    });
-    return Object.entries(counts)
-      .filter(([, value]) => value > 0)
-      .map(([name, value]) => ({ name, value }));
-  }, [professionals]);
+  }, [professionals, requests]);
 
   const visibilityData = useMemo(
     () => [
@@ -133,7 +106,7 @@ export function AdminAnalyticsCharts() {
   return (
     <div className="space-y-6">
       {/* KPIs principales */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Profesionales registrados
@@ -143,18 +116,6 @@ export function AdminAnalyticsCharts() {
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
             {stats.visible} visibles · {stats.hidden} ocultos
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Ingreso mensual estimado
-          </p>
-          <p className="text-2xl sm:text-3xl font-extrabold text-[#2042a3] dark:text-blue-400 mt-1 tabular-nums">
-            {formatARS(stats.estimatedMonthlyIncome)}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-            {stats.payingCount} con cuota &ldquo;Al día&rdquo;
           </p>
         </div>
 
@@ -183,71 +144,35 @@ export function AdminAnalyticsCharts() {
         </div>
       </div>
 
-      {/* Gráficos fila 1: Suscripciones & Visibilidad */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mb-1">
-            Profesionales por estado de suscripción
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            Distribución actual entre mes gratis, pagos al día, pendientes y pausados.
-          </p>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={subscriptionData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={52}
-                  outerRadius={86}
-                  paddingAngle={3}
-                >
-                  {subscriptionData.map((entry) => (
-                    <Cell
-                      key={entry.name}
-                      fill={SUB_COLORS[entry.name] || '#64748b'}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: '12px', color: axisColor }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mb-1">
-            Visibilidad en búsquedas públicas
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            Relación entre perfiles activos (visibles) e inactivos (invisibles).
-          </p>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={visibilityData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={52}
-                  outerRadius={86}
-                  paddingAngle={3}
-                >
-                  {visibilityData.map((entry, idx) => (
-                    <Cell key={entry.name} fill={VIS_COLORS[idx % VIS_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: '12px', color: axisColor }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+      {/* Visibilidad */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mb-1">
+          Visibilidad en búsquedas públicas
+        </h3>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+          Relación entre perfiles activos (visibles) e inactivos (invisibles).
+        </p>
+        <div className="h-64 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={visibilityData}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                innerRadius={52}
+                outerRadius={86}
+                paddingAngle={3}
+              >
+                {visibilityData.map((entry, idx) => (
+                  <Cell key={entry.name} fill={VIS_COLORS[idx % VIS_COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend wrapperStyle={{ fontSize: '12px', color: axisColor }} />
+            </PieChart>
+          </ResponsiveContainer>
         </div>
       </div>
 

@@ -148,8 +148,8 @@ export function AboutView() {
             </h3>
             <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed mb-8 flex-1">
               Mostrá tus oficios en todas las zonas donde trabajás, cargá tu galería y
-              recibí consultas directas a tu WhatsApp. Tenés el primer mes gratis para
-              probarlo sin compromiso.
+              recibí consultas directas a tu WhatsApp. Creá tu perfil gratis, sin costos ni
+              comisiones.
             </p>
             <button
               type="button"

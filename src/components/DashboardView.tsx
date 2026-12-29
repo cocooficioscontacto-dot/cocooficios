@@ -6,7 +6,6 @@ import {
   UserCog,
   Copy,
   Check,
-  CreditCard,
   AlertTriangle,
   Bell,
   X,
@@ -16,15 +15,12 @@ import {
   Upload,
   FileText,
   Trash2,
-  Clock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   buildWhatsappUrl,
-  formatARS,
   formatDateES,
   formatFileSize,
-  getFreeTrialStatus,
   isPremiumVerified,
   isValidReviewKeyword,
   readCapDocumentAsDataUrl,
@@ -91,7 +87,7 @@ export function DashboardView() {
 
   // Confirmación eliminar cuenta
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [copiedField, setCopiedField] = useState<'cbu' | 'alias' | 'keyword' | null>(null);
+  const [copiedField, setCopiedField] = useState<'keyword' | null>(null);
   const [showCapPreview, setShowCapPreview] = useState(false);
   const [uploadingCap, setUploadingCap] = useState(false);
 
@@ -157,14 +153,10 @@ export function DashboardView() {
 
   const unreadMessages = currentProfessional.adminMessages.filter((m) => !m.read);
 
-  const handleCopy = (value: string, field: 'cbu' | 'alias' | 'keyword') => {
+  const handleCopy = (value: string, field: 'keyword') => {
     navigator.clipboard?.writeText(value).catch(() => {});
     setCopiedField(field);
-    showToast(
-      field === 'keyword'
-        ? 'Palabra clave copiada al portapapeles.'
-        : `${field.toUpperCase()} copiado al portapapeles.`
-    );
+    showToast('Palabra clave copiada al portapapeles.');
     window.setTimeout(() => setCopiedField(null), 1800);
   };
 
@@ -221,75 +213,8 @@ export function DashboardView() {
     showToast('Datos personales actualizados.');
   };
 
-  const statusTone =
-    currentProfessional.subscriptionStatus === 'Al día' ||
-    currentProfessional.subscriptionStatus === 'Mes gratis activo'
-      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-      : currentProfessional.subscriptionStatus === 'Pendiente'
-        ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
-        : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-800 dark:text-red-300';
-
-  const trialStatus = getFreeTrialStatus(currentProfessional.registeredAt);
-  const showTrialExpiredBanner =
-    (currentProfessional.subscriptionStatus === 'Mes gratis activo' && trialStatus.isExpired) ||
-    (currentProfessional.subscriptionStatus === 'Pendiente' &&
-      !currentProfessional.visible &&
-      trialStatus.isExpired);
-  const showTrialCountdownBanner =
-    currentProfessional.subscriptionStatus === 'Mes gratis activo' && !trialStatus.isExpired;
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-fade-in space-y-8">
-      {/* Aviso de mes de prueba gratis vencido o por vencer */}
-      {showTrialExpiredBanner && (
-        <div className="rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-            <div className="space-y-1 text-sm text-red-900 dark:text-red-200">
-              <p className="font-extrabold">Se cumplió tu mes de prueba gratis</p>
-              <p className="text-xs leading-relaxed text-red-800 dark:text-red-300">
-                Tu perfil pasó automáticamente a <strong>modo invisible</strong> en las búsquedas.
-                Para volver a figurar visible en COCO OFICIOS, enviá tu comprobante de pago por
-                WhatsApp o correo electrónico y lo reactivamos apenas lo recibamos.
-              </p>
-            </div>
-          </div>
-          <a
-            href={buildWhatsappUrl(
-              subscriptionConfig.adminWhatsapp,
-              `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName}. Se cumplió mi mes de prueba gratis en COCO OFICIOS y envío mi comprobante de pago para reactivar mi perfil.`
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>Enviar comprobante</span>
-          </a>
-        </div>
-      )}
-
-      {showTrialCountdownBanner && (
-        <div
-          className={`rounded-2xl border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm ${
-            trialStatus.daysRemaining <= 7
-              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
-              : 'bg-[#eef2fc] dark:bg-slate-800/80 border-[#2042a3]/20 dark:border-blue-500/30 text-[#2042a3] dark:text-blue-300'
-          }`}
-        >
-          <span className="inline-flex items-center gap-2 font-semibold">
-            <Clock className="w-4 h-4 shrink-0" />
-            <span>
-              Te {trialStatus.daysRemaining === 1 ? 'queda' : 'quedan'}{' '}
-              <strong className="tabular-nums">
-                {trialStatus.daysRemaining} {trialStatus.daysRemaining === 1 ? 'día' : 'días'}
-              </strong>{' '}
-              de tu mes de prueba gratis
-              {trialStatus.expiresAtIso ? ` (vence el ${formatDateES(trialStatus.expiresAtIso)})` : ''}.
-            </span>
-          </span>
-        </div>
-      )}
 
       {/* Mensajes internos del Administrador */}
       {currentProfessional.adminMessages.length > 0 && unreadMessages.length > 0 && (
@@ -368,103 +293,8 @@ export function DashboardView() {
 
       {/* GRID PRINCIPAL */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* COLUMNA LATERAL: Ayuda, Seguridad, Suscripción */}
+        {/* COLUMNA LATERAL: Seguridad y Ayuda */}
         <aside className="lg:col-span-4 space-y-6 order-1 lg:order-2">
-          {/* Tarjeta Suscripción y Pagos (solo visible para el profesional) */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#2042a3] dark:text-blue-400 flex items-center gap-2">
-                <CreditCard className="w-4.5 h-4.5" />
-                <span>Suscripción y Pagos</span>
-              </h2>
-            </div>
-
-            <div className={`px-3.5 py-2.5 rounded-xl border text-sm font-bold ${statusTone}`}>
-              Estado: {currentProfessional.subscriptionStatus}
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-xs text-slate-500 dark:text-slate-400">Cuota mensual vigente</p>
-              <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
-                {formatARS(subscriptionConfig.monthlyPrice)}{' '}
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {subscriptionConfig.currency} / mes
-                </span>
-              </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pt-1">
-                Primer mes gratis. El vencimiento es{' '}
-                <strong className="text-slate-900 dark:text-white">{subscriptionConfig.dueWindowText}</strong>. Una vez que transferís,
-                enviá tu comprobante por WhatsApp para mantener tu perfil visible.
-              </p>
-            </div>
-
-            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3 text-xs">
-              <div>
-                <p className="text-slate-500 dark:text-slate-400">Banco / Billetera</p>
-                <p className="font-semibold text-slate-900 dark:text-white">{subscriptionConfig.bankName}</p>
-              </div>
-              <div>
-                <p className="text-slate-500 dark:text-slate-400">Titular</p>
-                <p className="font-semibold text-slate-900 dark:text-white">
-                  {subscriptionConfig.accountHolder}
-                </p>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-slate-500 dark:text-slate-400">CBU / CVU</p>
-                  <p className="font-bold text-slate-900 dark:text-white tabular-nums truncate">
-                    {subscriptionConfig.cbu}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopy(subscriptionConfig.cbu, 'cbu')}
-                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-[#2042a3] dark:text-blue-400 hover:bg-[#eef2fc] dark:hover:bg-slate-700 shrink-0"
-                  aria-label="Copiar CBU"
-                >
-                  {copiedField === 'cbu' ? (
-                    <Check className="w-4 h-4" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-slate-500 dark:text-slate-400">Alias</p>
-                  <p className="font-bold text-slate-900 dark:text-white truncate">
-                    {subscriptionConfig.alias}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopy(subscriptionConfig.alias, 'alias')}
-                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-[#2042a3] dark:text-blue-400 hover:bg-[#eef2fc] dark:hover:bg-slate-700 shrink-0"
-                  aria-label="Copiar Alias"
-                >
-                  {copiedField === 'alias' ? (
-                    <Check className="w-4 h-4" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <a
-              href={buildWhatsappUrl(
-                subscriptionConfig.adminWhatsapp,
-                `Hola! Soy ${currentProfessional.firstName} ${currentProfessional.lastName} (${currentProfessional.email}). Envío comprobante de mi cuota mensual (${formatARS(subscriptionConfig.monthlyPrice)} ${subscriptionConfig.currency}) en COCO-OFICIOS.`
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#2042a3] text-white font-bold text-sm hover:bg-[#17317c] transition-colors"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>Enviar comprobante por WhatsApp</span>
-            </a>
-          </section>
-
           {/* Seguridad y Confianza — Resumen de Verificación Premium */}
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3.5">
             <div className="flex items-center gap-2 text-[#2042a3] dark:text-blue-400">
@@ -485,9 +315,8 @@ export function DashboardView() {
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {currentProfessional.capDocument
-                ? currentProfessional.verificationStatus === 'Verificado' &&
-                  currentProfessional.subscriptionStatus === 'Al día'
-                  ? '¡Tu CAP está aprobado y tu cuenta al día! Figurás con prioridad en los primeros lugares.'
+                ? currentProfessional.verificationStatus === 'Verificado'
+                  ? '¡Tu CAP está aprobado! Figurás con prioridad en los primeros lugares.'
                   : currentProfessional.verificationStatus === 'Rechazado'
                     ? 'Tu CAP necesita ser reemplazado. Revisá la observación en el editor de tu perfil.'
                     : 'Ya recibimos tu CAP. Administración lo revisará para activar tu insignia Verificado Premium.'
@@ -795,9 +624,9 @@ export function DashboardView() {
                       Certificado de Antecedentes Penales (CAP)
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                      Subí tu CAP para que administración lo revise. Una vez comprobado y con tu
-                      cuenta <strong>Al día</strong>, te otorgamos la insignia{' '}
-                      <strong>Verificado Premium</strong> y prioridad en los primeros lugares.
+                      Subí tu CAP para que administración lo revise. Una vez comprobado, te
+                      otorgamos la insignia <strong>Verificado Premium</strong> y prioridad en
+                      los primeros lugares.
                     </p>
                   </div>
                 </div>
@@ -809,14 +638,6 @@ export function DashboardView() {
                   )}
                 </div>
               </div>
-
-              {currentProfessional.subscriptionStatus !== 'Al día' && (
-                <div className="px-3.5 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-medium text-amber-800 dark:text-amber-300 leading-snug">
-                  Tu cuenta figura como «{currentProfessional.subscriptionStatus}». Podés subir tu
-                  CAP ahora; cuando tu cuenta esté «Al día» y administración verifique el
-                  documento, pasarás a <strong>Verificado Premium</strong>.
-                </div>
-              )}
 
               {currentProfessional.verificationStatus === 'Rechazado' &&
                 currentProfessional.capReviewNote && (
@@ -840,8 +661,7 @@ export function DashboardView() {
                       </p>
                       <p
                         className={`text-xs font-semibold mt-1 ${
-                          currentProfessional.verificationStatus === 'Verificado' &&
-                          currentProfessional.subscriptionStatus === 'Al día'
+                          currentProfessional.verificationStatus === 'Verificado'
                             ? 'text-emerald-700 dark:text-emerald-400'
                             : currentProfessional.verificationStatus === 'Rechazado'
                               ? 'text-red-600 dark:text-red-400'
@@ -850,9 +670,7 @@ export function DashboardView() {
                       >
                         Estado:{' '}
                         {currentProfessional.verificationStatus === 'Verificado'
-                          ? currentProfessional.subscriptionStatus === 'Al día'
-                            ? 'Aprobado — Verificado Premium activo'
-                            : 'Aprobado (esperando cuenta «Al día»)'
+                          ? 'Aprobado — Verificado Premium activo'
                           : currentProfessional.verificationStatus === 'Rechazado'
                             ? 'Rechazado — subí un nuevo archivo'
                             : 'En revisión por administración'}
