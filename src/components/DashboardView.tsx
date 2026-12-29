@@ -320,7 +320,7 @@ export function DashboardView() {
                   : currentProfessional.verificationStatus === 'Rechazado'
                     ? 'Tu CAP necesita ser reemplazado. Revisá la observación en el editor de tu perfil.'
                     : 'Ya recibimos tu CAP. Administración lo revisará para activar tu insignia Verificado Premium.'
-                : 'Cargá tu Certificado de Antecedentes Penales (CAP) en el editor de perfil para solicitar la insignia Verificado Premium y generar mayor confianza en tus clientes.'}
+                : 'Si atendés en tu propio local o no hacés domicilios, no es necesario cargarlo. Es opcional para quienes quieran sumar la insignia Verificado Premium y generar mayor confianza.'}
             </p>
 
             <button
@@ -637,6 +637,12 @@ export function DashboardView() {
                     <StandardProfileBadge />
                   )}
                 </div>
+              </div>
+
+              <div className="px-3.5 py-2.5 rounded-lg bg-[#eef2fc] dark:bg-slate-900/70 border border-[#2042a3]/20 dark:border-blue-500/30 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <strong>¿Cuándo no hace falta?</strong> Si contás con atención en tu propio local
+                o no realizás trabajos a domicilio, no es necesario cargar el certificado de
+                antecedentes penales.
               </div>
 
               {currentProfessional.verificationStatus === 'Rechazado' &&
