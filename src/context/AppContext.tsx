@@ -378,8 +378,8 @@ interface AppContextValue {
   rejectPremiumVerification: (id: string, reason?: string) => Promise<void>;
   revokePremiumVerification: (id: string) => Promise<void>;
 
-  addCategory: (name: string, description: string, iconName?: string, imageUrl?: string) => Promise<void>;
-  updateCategory: (id: string, name: string, description: string, imageUrl?: string) => Promise<void>;
+  addCategory: (name: string, description: string, iconName?: string) => Promise<void>;
+  updateCategory: (id: string, name: string, description: string, iconName?: string) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
 
   addCity: (name: string, province: string) => Promise<void>;
@@ -1954,12 +1954,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── Categorías ─────────────────────────────────────────────────────────
   const addCategory = useCallback(
-    async (name: string, description: string, iconName?: string, _imageUrl?: string) => {
+    async (name: string, description: string, iconName?: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
       const id = generateId('cat');
       const resolvedIcon =
-        iconName && iconName !== 'Wrench' ? iconName : suggestCategoryIconName(cleanName);
+        iconName && iconName.trim() ? iconName.trim() : suggestCategoryIconName(cleanName);
       const data: Record<string, unknown> = {
         name: cleanName.slice(0, 80),
         description: description.trim().slice(0, 300),
@@ -1988,10 +1988,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateCategory = useCallback(
-    async (id: string, name: string, description: string, _imageUrl?: string) => {
+    async (id: string, name: string, description: string, iconName?: string) => {
       const cleanName = name.trim();
       if (!cleanName) return;
-      const resolvedIcon = suggestCategoryIconName(cleanName);
+      const resolvedIcon =
+        iconName && iconName.trim() ? iconName.trim() : suggestCategoryIconName(cleanName);
       const data: Record<string, unknown> = {
         name: cleanName.slice(0, 80),
         description: description.trim().slice(0, 300),

@@ -1,35 +1,102 @@
 import {
-  BrickWall,
-  Droplets,
-  Zap,
-  Hammer,
-  PaintRoller,
-  Flame,
-  Laptop,
-  Camera,
-  Trees,
-  Gauge,
   Wrench,
-  Volume2,
-  Palette,
+  Hammer,
+  Drill,
+  Pickaxe,
+  Axe,
+  Ruler,
+  HardHat,
+  BrickWall,
+  Home,
+  Building2,
+  Warehouse,
+  Factory,
+  DoorOpen,
+  Fence,
+  Droplets,
+  Waves,
+  ShowerHead,
+  Bath,
+  Zap,
+  Lightbulb,
+  Plug,
+  Sun,
+  Flame,
+  Thermometer,
   Snowflake,
-  Car,
-  Truck,
-  KeyRound,
+  Wind,
+  Fan,
+  PaintRoller,
+  Paintbrush,
+  Palette,
+  PenTool,
+  Layers,
   Shield,
   ShieldCheck,
-  Sparkles,
-  Scissors,
-  HeartPulse,
-  GraduationCap,
-  Briefcase,
-  UtensilsCrossed,
-  Shirt,
-  PawPrint,
-  Layers,
+  KeyRound,
+  Lock,
+  Bell,
+  Camera,
+  Video,
+  Volume2,
+  Music,
+  Mic,
+  Tv,
+  Laptop,
+  Monitor,
   Smartphone,
-  Waves,
-  Home,
+  Wifi,
+  Cpu,
+  Printer,
+  Car,
+  Bike,
+  Truck,
+  Package,
+  MapPin,
+  Gauge,
+  Settings,
+  Cog,
+  Scissors,
+  Sparkles,
+  SprayCan,
+  Bug,
+  Trees,
+  Flower2,
+  Leaf,
+  Sprout,
+  Shovel,
+  Tractor,
+  UtensilsCrossed,
+  ChefHat,
+  Cake,
+  Coffee,
+  Shirt,
+  ShoppingBag,
+  HeartPulse,
+  Stethoscope,
+  Activity,
+  Dumbbell,
+  Baby,
+  Users,
+  HandHelping,
+  Briefcase,
+  Scale,
+  Calculator,
+  FileText,
+  GraduationCap,
+  BookOpen,
+  Languages,
+  Clock,
+  Gem,
+  Glasses,
+  PawPrint,
+  Sofa,
+  BedDouble,
+  Lamp,
+  Store,
+  Headphones,
+  Megaphone,
+  Award,
   type LucideIcon,
 } from 'lucide-react';
 import { DayKey, Review } from '../types';
@@ -177,74 +244,166 @@ export function suggestCategoryIconName(categoryName?: string): string {
   return 'Wrench';
 }
 
-export function getCategoryIcon(iconName?: string, categoryName?: string): LucideIcon {
-  const matchedName = categoryName ? suggestCategoryIconName(categoryName) : null;
-  const effectiveKey = matchedName && matchedName !== 'Wrench' ? matchedName : iconName || 'Wrench';
+export interface CategoryIconOption {
+  name: string;
+  label: string;
+  keywords: string;
+  icon: LucideIcon;
+}
 
-  switch (effectiveKey) {
-    case 'BrickWall':
-      return BrickWall;
-    case 'Home':
-      return Home;
-    case 'Droplets':
-      return Droplets;
-    case 'Zap':
-      return Zap;
-    case 'Volume2':
-      return Volume2;
-    case 'Hammer':
-      return Hammer;
-    case 'PaintRoller':
-      return PaintRoller;
-    case 'Flame':
-      return Flame;
-    case 'Snowflake':
-      return Snowflake;
-    case 'Waves':
-      return Waves;
-    case 'Trees':
-      return Trees;
-    case 'Palette':
-      return Palette;
-    case 'Smartphone':
-      return Smartphone;
-    case 'Laptop':
-      return Laptop;
-    case 'Camera':
-      return Camera;
-    case 'Car':
-      return Car;
-    case 'Truck':
-      return Truck;
-    case 'KeyRound':
-      return KeyRound;
-    case 'Shield':
-      return Shield;
-    case 'ShieldCheck':
-      return ShieldCheck;
-    case 'Sparkles':
-      return Sparkles;
-    case 'Scissors':
-      return Scissors;
-    case 'HeartPulse':
-      return HeartPulse;
-    case 'GraduationCap':
-      return GraduationCap;
-    case 'Briefcase':
-      return Briefcase;
-    case 'UtensilsCrossed':
-      return UtensilsCrossed;
-    case 'Shirt':
-      return Shirt;
-    case 'PawPrint':
-      return PawPrint;
-    case 'Layers':
-      return Layers;
-    case 'Gauge':
-      return Gauge;
-    default:
-      return Wrench;
+export const CATEGORY_ICON_OPTIONS: CategoryIconOption[] = [
+  // Construcción, albañilería y hogar
+  { name: 'Wrench', label: 'Oficios / Herramienta', keywords: 'llave herramienta arreglo mantenimiento general', icon: Wrench },
+  { name: 'Hammer', label: 'Carpintería', keywords: 'martillo madera muebles aberturas ebanista', icon: Hammer },
+  { name: 'Drill', label: 'Instalaciones / Taladro', keywords: 'agujereadora colocacion armado montaje', icon: Drill },
+  { name: 'BrickWall', label: 'Albañilería', keywords: 'ladrillo construccion obra revoque pisos ceramica durlock', icon: BrickWall },
+  { name: 'HardHat', label: 'Construcción / Obra', keywords: 'casco arquitecto maestro mayor seguridad obra', icon: HardHat },
+  { name: 'Ruler', label: 'Medición / Planos', keywords: 'regla arquitectura planos diseno tecnico', icon: Ruler },
+  { name: 'Home', label: 'Techista / Hogar', keywords: 'casa techo goteras impermeabilizacion zingueria', icon: Home },
+  { name: 'DoorOpen', label: 'Aberturas / Portones', keywords: 'puerta ventana aluminio carpinteria metalica', icon: DoorOpen },
+  { name: 'Fence', label: 'Cercos / Alambrados', keywords: 'reja perimetro medianera herreria', icon: Fence },
+  { name: 'Building2', label: 'Edificios / Consorcio', keywords: 'inmobiliaria administracion propiedad', icon: Building2 },
+  { name: 'Warehouse', label: 'Galpones / Depósito', keywords: 'logistica guardado estructura metalica', icon: Warehouse },
+  { name: 'Factory', label: 'Industrial / Tornería', keywords: 'fabrica maquina metalurgia produccion', icon: Factory },
+  { name: 'Pickaxe', label: 'Excavación / Pozo', keywords: 'zanja movimiento suelo demolicion', icon: Pickaxe },
+  { name: 'Axe', label: 'Leña / Poda pesada', keywords: 'hacha arbol tronco madera', icon: Axe },
+
+  // Agua, gas, electricidad y clima
+  { name: 'Droplets', label: 'Plomería / Agua', keywords: 'agua cano griferia sanitarios destapacion bomba', icon: Droplets },
+  { name: 'ShowerHead', label: 'Baños / Sanitarios', keywords: 'ducha griferia instalacion sanitaria', icon: ShowerHead },
+  { name: 'Bath', label: 'Hidromasaje / Bañeras', keywords: 'bano losa sanitaria arreglos', icon: Bath },
+  { name: 'Waves', label: 'Piletas / Piscinas', keywords: 'agua natatorio limpiafondo cloro', icon: Waves },
+  { name: 'Zap', label: 'Electricidad', keywords: 'electricista luz tablero cables corto', icon: Zap },
+  { name: 'Lightbulb', label: 'Iluminación', keywords: 'lampara led instalacion electrica', icon: Lightbulb },
+  { name: 'Plug', label: 'Enchufes / Tableros', keywords: 'corriente toma energia cableado', icon: Plug },
+  { name: 'Sun', label: 'Energía solar / Termotanques', keywords: 'paneles solares renovable luz', icon: Sun },
+  { name: 'Flame', label: 'Gasista / Calefacción', keywords: 'gas estufa calefon caldera termotanque', icon: Flame },
+  { name: 'Thermometer', label: 'Climatización', keywords: 'temperatura frio calor caldera', icon: Thermometer },
+  { name: 'Snowflake', label: 'Refrigeración / Aire', keywords: 'aire acondicionado split heladera freezer', icon: Snowflake },
+  { name: 'Wind', label: 'Ventilación / Conductos', keywords: 'extractor aireacion ventilador', icon: Wind },
+  { name: 'Fan', label: 'Ventiladores / Service', keywords: 'ventilador techo turbina clima', icon: Fan },
+
+  // Pintura, vidrio, diseño y decoración
+  { name: 'PaintRoller', label: 'Pintura', keywords: 'pintor rodillo pared latex interior exterior', icon: PaintRoller },
+  { name: 'Paintbrush', label: 'Barniz / Empapelado', keywords: 'pincel laca terminaciones arte', icon: Paintbrush },
+  { name: 'Palette', label: 'Diseño gráfico', keywords: 'logo branding colores redes marketing', icon: Palette },
+  { name: 'PenTool', label: 'Ilustración / Tatuajes', keywords: 'dibujo grafica vector tatuaje arte', icon: PenTool },
+  { name: 'Layers', label: 'Vidriería / Cerramientos', keywords: 'vidrio espejo blindex aluminio', icon: Layers },
+  { name: 'Sofa', label: 'Tapicería / Sillones', keywords: 'muebles telas restauracion livings', icon: Sofa },
+  { name: 'BedDouble', label: 'Hotelería / Dormitorios', keywords: 'colchones cama blancos muebles', icon: BedDouble },
+  { name: 'Lamp', label: 'Decoración / Interiores', keywords: 'ambientacion iluminacion decoradora', icon: Lamp },
+
+  // Seguridad, herrería y cerrajería
+  { name: 'Shield', label: 'Herrería / Soldadura', keywords: 'hierro porton reja soldador metal', icon: Shield },
+  { name: 'ShieldCheck', label: 'Seguridad / Alarmas', keywords: 'vigilancia monitoreo camaras cctv', icon: ShieldCheck },
+  { name: 'KeyRound', label: 'Cerrajería', keywords: 'llave cerradura puerta auto copia', icon: KeyRound },
+  { name: 'Lock', label: 'Cajas fuertes / Traba', keywords: 'seguridad cerradura digital', icon: Lock },
+  { name: 'Bell', label: 'Porteros / Timbres', keywords: 'portero electrico alarma aviso', icon: Bell },
+
+  // Tecnología, audio, foto y video
+  { name: 'Laptop', label: 'Informática / PC', keywords: 'computadora notebook sistemas soporte web software', icon: Laptop },
+  { name: 'Monitor', label: 'Reparación TV / Pantallas', keywords: 'monitor computadora tecnico pantalla', icon: Monitor },
+  { name: 'Smartphone', label: 'Celulares / Tablets', keywords: 'telefono movil pantalla bateria modulo', icon: Smartphone },
+  { name: 'Wifi', label: 'Redes / Internet', keywords: 'router cableado antena fibra conectividad', icon: Wifi },
+  { name: 'Cpu', label: 'Electrónica / Placas', keywords: 'plaqueta tecnico microelectronica reparacion', icon: Cpu },
+  { name: 'Printer', label: 'Impresiones / Gráfica', keywords: 'impresora fotocopia carteleria plotteo', icon: Printer },
+  { name: 'Tv', label: 'Televisores / Antenas', keywords: 'directv smart tv instalacion soporte', icon: Tv },
+  { name: 'Camera', label: 'Fotografía', keywords: 'foto sesion eventos camara estudio', icon: Camera },
+  { name: 'Video', label: 'Video / Filmación', keywords: 'audiovisual edicion dron eventos', icon: Video },
+  { name: 'Volume2', label: 'Sonido / DJ', keywords: 'audio parlantes amplificador fiesta evento', icon: Volume2 },
+  { name: 'Music', label: 'Música / Clases', keywords: 'instrumento banda shows profesor', icon: Music },
+  { name: 'Mic', label: 'Locución / Animación', keywords: 'microfono eventos radio podcast', icon: Mic },
+  { name: 'Headphones', label: 'Atención / Soporte', keywords: 'call center asistencia remoto', icon: Headphones },
+
+  // Vehículos, fletes y logística
+  { name: 'Car', label: 'Mecánica / Autos', keywords: 'taller automotor frenos chapa pintura gomer', icon: Car },
+  { name: 'Bike', label: 'Bicicletería / Motos', keywords: 'bici moto reparto arreglos', icon: Bike },
+  { name: 'Truck', label: 'Fletes / Mudanzas', keywords: 'transporte camioneta envio reparto', icon: Truck },
+  { name: 'Package', label: 'Cadetería / Encomiendas', keywords: 'paquete mensajeria delivery comisionista', icon: Package },
+  { name: 'MapPin', label: 'Traslados / Remís', keywords: 'viaje ubicacion guia chofer', icon: MapPin },
+  { name: 'Gauge', label: 'Electrodomésticos / Service', keywords: 'lavarropas microondas tablero medidor reparacion', icon: Gauge },
+  { name: 'Settings', label: 'Mantenimiento técnico', keywords: 'service ajuste calibracion engranaje', icon: Settings },
+  { name: 'Cog', label: 'Maquinaria / Motores', keywords: 'motor bomba mecanica industrial', icon: Cog },
+
+  // Jardín, campo, limpieza y plagas
+  { name: 'Trees', label: 'Jardinería / Parques', keywords: 'cesped poda paisajismo huerta verde', icon: Trees },
+  { name: 'Flower2', label: 'Vivero / Florería', keywords: 'plantas flores macetas decoracion', icon: Flower2 },
+  { name: 'Leaf', label: 'Desmalezado / Espacios verdes', keywords: 'patio hojas ecologia mantenimiento', icon: Leaf },
+  { name: 'Sprout', label: 'Huerta / Riego', keywords: 'siembra cultivo goteo jardin', icon: Sprout },
+  { name: 'Shovel', label: 'Pala / Jardín', keywords: 'tierra pozo cantero trabajo rural', icon: Shovel },
+  { name: 'Tractor', label: 'Agro / Campo', keywords: 'rural campo maquinaria rural', icon: Tractor },
+  { name: 'Sparkles', label: 'Limpieza / Desinfección', keywords: 'hogar oficina vidrios lavadero alfombra', icon: Sparkles },
+  { name: 'SprayCan', label: 'Fumigación / Sanitización', keywords: 'control plagas desinfeccion pintura aerosol', icon: SprayCan },
+  { name: 'Bug', label: 'Control de plagas', keywords: 'insectos cucarachas desratizacion hormigas', icon: Bug },
+
+  // Estética, moda, gastronomía y mascotas
+  { name: 'Scissors', label: 'Peluquería / Barbería', keywords: 'corte cabello estetica unas depilacion belleza', icon: Scissors },
+  { name: 'Gem', label: 'Estética / Joyería', keywords: 'belleza joyas relojes diseno manicure', icon: Gem },
+  { name: 'Shirt', label: 'Costura / Modista', keywords: 'ropa arreglos sastre confeccion bordado lavanderia', icon: Shirt },
+  { name: 'ShoppingBag', label: 'Comercio / Encargos', keywords: 'compras tienda indumentaria ventas', icon: ShoppingBag },
+  { name: 'UtensilsCrossed', label: 'Gastronomía / Catering', keywords: 'comida cocina viandas mozo parrillero chef', icon: UtensilsCrossed },
+  { name: 'ChefHat', label: 'Chef / Eventos', keywords: 'cocinero banquetes servicio gastronómico', icon: ChefHat },
+  { name: 'Cake', label: 'Pastelería / Repostería', keywords: 'tortas panaderia mesas dulces', icon: Cake },
+  { name: 'Coffee', label: 'Cafetería / Barras', keywords: 'cafe tragos evento desayuno', icon: Coffee },
+  { name: 'PawPrint', label: 'Mascotas / Veterinaria', keywords: 'perro gato paseador peluqueria canina cuidado', icon: PawPrint },
+
+  // Salud, bienestar, educación y profesionales
+  { name: 'HeartPulse', label: 'Salud / Enfermería', keywords: 'enfermera kinesiologia masajes podologia terapia', icon: HeartPulse },
+  { name: 'Stethoscope', label: 'Medicina / Consultorio', keywords: 'medico clinica salud control', icon: Stethoscope },
+  { name: 'Activity', label: 'Rehabilitación / Fisio', keywords: 'salud movimiento kinesiologo', icon: Activity },
+  { name: 'Dumbbell', label: 'Entrenador / Fitness', keywords: 'gimnasio deportes personal trainer', icon: Dumbbell },
+  { name: 'Glasses', label: 'Óptica / Lectura', keywords: 'anteojos vista laboratorio optico', icon: Glasses },
+  { name: 'Baby', label: 'Niñeras / Cuidado infantil', keywords: 'bebes chicos maternal jardin', icon: Baby },
+  { name: 'HandHelping', label: 'Acompañante / Adultos mayores', keywords: 'cuidado personas ayuda asistencia', icon: HandHelping },
+  { name: 'Users', label: 'Equipos / Recursos', keywords: 'personal eventos grupo organizacion', icon: Users },
+  { name: 'GraduationCap', label: 'Clases / Educación', keywords: 'profesor apoyo escolar tutor curso capacitacion', icon: GraduationCap },
+  { name: 'BookOpen', label: 'Lectura / Apoyo escolar', keywords: 'estudio biblioteca clases particulares', icon: BookOpen },
+  { name: 'Languages', label: 'Idiomas / Traducción', keywords: 'ingles traductor interprete clases', icon: Languages },
+  { name: 'Briefcase', label: 'Gestoría / Administración', keywords: 'tramites seguros oficina inmobiliaria negocios', icon: Briefcase },
+  { name: 'Scale', label: 'Abogacía / Legal', keywords: 'abogado escribania asesoramiento juridico', icon: Scale },
+  { name: 'Calculator', label: 'Contabilidad / Finanzas', keywords: 'contador impuestos afip liquidacion', icon: Calculator },
+  { name: 'FileText', label: 'Documentación / Redacción', keywords: 'papeles certificados cv tramites', icon: FileText },
+  { name: 'Megaphone', label: 'Publicidad / Marketing', keywords: 'promocion prensa anuncios community', icon: Megaphone },
+  { name: 'Store', label: 'Local / Atención comercial', keywords: 'negocio comercio ferreteria ventas', icon: Store },
+  { name: 'Clock', label: 'Urgencias 24 hs / Relojería', keywords: 'guardia rapidez horario reloj', icon: Clock },
+  { name: 'Award', label: 'Certificados / Calidad', keywords: 'garantia premiado especialista', icon: Award },
+];
+
+const CATEGORY_ICON_MAP: Record<string, LucideIcon> = CATEGORY_ICON_OPTIONS.reduce(
+  (acc, opt) => {
+    acc[opt.name] = opt.icon;
+    return acc;
+  },
+  {} as Record<string, LucideIcon>
+);
+
+const CATEGORY_ICON_LABELS: Record<string, string> = CATEGORY_ICON_OPTIONS.reduce(
+  (acc, opt) => {
+    acc[opt.name] = opt.label;
+    return acc;
+  },
+  {} as Record<string, string>
+);
+
+export function isValidCategoryIconName(iconName?: string): boolean {
+  return Boolean(iconName && Object.prototype.hasOwnProperty.call(CATEGORY_ICON_MAP, iconName));
+}
+
+export function getCategoryIconLabel(iconName?: string): string {
+  if (iconName && CATEGORY_ICON_LABELS[iconName]) {
+    return CATEGORY_ICON_LABELS[iconName];
   }
+  return 'Oficios / Herramienta';
+}
+
+export function getCategoryIcon(iconName?: string, categoryName?: string): LucideIcon {
+  // Prioridad absoluta al ícono elegido manualmente por el administrador
+  if (iconName && CATEGORY_ICON_MAP[iconName]) {
+    return CATEGORY_ICON_MAP[iconName];
+  }
+  // Respaldo solo si la categoría no tiene un ícono válido guardado
+  const matchedName = categoryName ? suggestCategoryIconName(categoryName) : 'Wrench';
+  return CATEGORY_ICON_MAP[matchedName] || Wrench;
 }
 
 export function formatDateES(isoDate: string): string {
