@@ -188,6 +188,16 @@
         "seededBy": { "type": "string", "maxLength": 128 }
       },
       "required": ["seeded", "seededAt", "seededBy"]
+    },
+    "CatalogVersion": {
+      "title": "CatalogVersion",
+      "description": "Lightweight monotonic version counter used by clients to skip re-reading unchanged public catalog collections.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["version", "updatedAt"]
     }
   },
   "firestore": {
@@ -213,7 +223,11 @@
     },
     "/meta/{docId}": {
       "schema": { "$ref": "#/entities/SeedStatus" },
-      "description": "Internal metadata sentinel docs (doc id: seedStatus)."
+      "description": "Internal metadata sentinel docs (doc id: seedStatus, catalogVersion)."
+    },
+    "/meta/catalogVersion": {
+      "schema": { "$ref": "#/entities/CatalogVersion" },
+      "description": "Publicly readable catalog version counter bumped on public data updates."
     },
     "/professionals/{proId}": {
       "schema": { "$ref": "#/entities/Professional" },

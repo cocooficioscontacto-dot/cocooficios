@@ -61,11 +61,22 @@ import {
 } from '../lib/firebase';
 
 const THEME_STORAGE_KEY = 'coco_oficios_theme_v1';
-const PUBLIC_CATALOG_CACHE_KEY = 'coco_public_catalog_cache_v1';
-const PUBLIC_CATALOG_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
+const PUBLIC_CATALOG_CACHE_KEY = 'coco_public_catalog_cache_v2';
+const GALLERY_CACHE_KEY = 'coco_gallery_cache_v1';
+const REVIEWS_CACHE_KEY = 'coco_reviews_cache_v1';
+
+const STATIC_CATALOG_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas (categorías, ciudades, comercios, suscripción)
+const PROFESSIONALS_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas (seguridad ante cambios externos)
+const GALLERY_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas
+const REVIEWS_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutos
+const MAX_CACHED_GALLERIES = 10;
+const MAX_CACHED_REVIEWS = 20;
 
 interface PublicCatalogCache {
+  version: number;
   savedAt: number;
+  staticSavedAt: number;
+  prosSavedAt: number;
   seeded: boolean;
   categories: Category[];
   cities: City[];
@@ -74,13 +85,34 @@ interface PublicCatalogCache {
   professionals: Professional[];
 }
 
+interface GalleryCacheEntry {
+  images: string[];
+  savedAt: number;
+}
+
+interface ReviewsCacheEntry {
+  reviews: Review[];
+  savedAt: number;
+}
+
 function readPublicCatalogCache(): PublicCatalogCache | null {
   try {
     const raw = localStorage.getItem(PUBLIC_CATALOG_CACHE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as PublicCatalogCache;
+    const parsed = JSON.parse(raw) as Partial<PublicCatalogCache>;
     if (!parsed || typeof parsed.savedAt !== 'number') return null;
-    return parsed;
+    return {
+      version: typeof parsed.version === 'number' ? parsed.version : 0,
+      savedAt: parsed.savedAt,
+      staticSavedAt: typeof parsed.staticSavedAt === 'number' ? parsed.staticSavedAt : parsed.savedAt,
+      prosSavedAt: typeof parsed.prosSavedAt === 'number' ? parsed.prosSavedAt : parsed.savedAt,
+      seeded: Boolean(parsed.seeded),
+      categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+      cities: Array.isArray(parsed.cities) ? parsed.cities : [],
+      partnerBusinesses: Array.isArray(parsed.partnerBusinesses) ? parsed.partnerBusinesses : [],
+      subscriptionConfig: parsed.subscriptionConfig || DEFAULT_SUBSCRIPTION_CONFIG,
+      professionals: Array.isArray(parsed.professionals) ? parsed.professionals : [],
+    };
   } catch {
     return null;
   }
@@ -100,10 +132,19 @@ function stripPrivateProFields(pro: Professional): Professional {
   };
 }
 
-function writePublicCatalogCache(payload: Omit<PublicCatalogCache, 'savedAt'>): void {
+function writePublicCatalogCache(
+  payload: Omit<PublicCatalogCache, 'savedAt' | 'staticSavedAt' | 'prosSavedAt'> & {
+    staticSavedAt?: number;
+    prosSavedAt?: number;
+  }
+): void {
   try {
+    const now = Date.now();
     const entry: PublicCatalogCache = {
-      savedAt: Date.now(),
+      version: payload.version,
+      savedAt: now,
+      staticSavedAt: payload.staticSavedAt ?? now,
+      prosSavedAt: payload.prosSavedAt ?? now,
       seeded: payload.seeded,
       categories: payload.categories,
       cities: payload.cities,
@@ -120,6 +161,76 @@ function writePublicCatalogCache(payload: Omit<PublicCatalogCache, 'savedAt'>): 
 function clearPublicCatalogCache(): void {
   try {
     localStorage.removeItem(PUBLIC_CATALOG_CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function readGalleryCacheMap(): Record<string, GalleryCacheEntry> {
+  try {
+    const raw = localStorage.getItem(GALLERY_CACHE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, GalleryCacheEntry>;
+  } catch {
+    return {};
+  }
+}
+
+function readCachedGallery(proId: string): string[] | null {
+  const entry = readGalleryCacheMap()[proId];
+  if (!entry || !Array.isArray(entry.images)) return null;
+  if (Date.now() - entry.savedAt >= GALLERY_CACHE_TTL_MS) return null;
+  return entry.images;
+}
+
+function writeCachedGallery(proId: string, images: string[]): void {
+  try {
+    const map = readGalleryCacheMap();
+    map[proId] = { images, savedAt: Date.now() };
+    const entries = Object.entries(map)
+      .sort((a, b) => b[1].savedAt - a[1].savedAt)
+      .slice(0, MAX_CACHED_GALLERIES);
+    localStorage.setItem(GALLERY_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function readReviewsCacheMap(): Record<string, ReviewsCacheEntry> {
+  try {
+    const raw = localStorage.getItem(REVIEWS_CACHE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, ReviewsCacheEntry>;
+  } catch {
+    return {};
+  }
+}
+
+function readCachedReviews(proId: string): Review[] | null {
+  const entry = readReviewsCacheMap()[proId];
+  if (!entry || !Array.isArray(entry.reviews)) return null;
+  if (Date.now() - entry.savedAt >= REVIEWS_CACHE_TTL_MS) return null;
+  return entry.reviews;
+}
+
+function writeCachedReviews(proId: string, reviews: Review[]): void {
+  try {
+    const map = readReviewsCacheMap();
+    map[proId] = { reviews: reviews.slice(0, 50), savedAt: Date.now() };
+    const entries = Object.entries(map)
+      .sort((a, b) => b[1].savedAt - a[1].savedAt)
+      .slice(0, MAX_CACHED_REVIEWS);
+    localStorage.setItem(REVIEWS_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function removeCachedReviews(proId: string): void {
+  try {
+    const map = readReviewsCacheMap();
+    delete map[proId];
+    localStorage.setItem(REVIEWS_CACHE_KEY, JSON.stringify(map));
   } catch {
     // ignore
   }
@@ -306,6 +417,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [shouldScrollToResults, setShouldScrollToResults] = useState(false);
 
   const initialCacheRef = useRef<PublicCatalogCache | null>(readPublicCatalogCache());
+  const catalogVersionRef = useRef<number>(initialCacheRef.current?.version ?? 0);
   const publicCatalogInFlightRef = useRef<Promise<void> | null>(null);
   const adminLoadInFlightRef = useRef<Promise<Professional[]> | null>(null);
   const adminLoadedUidRef = useRef<string | null>(null);
@@ -427,40 +539,165 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   }, [showToast]);
 
-  // ── Carga pública inicial desde Cloud Firestore (con caché local TTL) ──
+  const bumpCatalogVersion = useCallback(async () => {
+    try {
+      await setDoc(
+        doc(db, 'meta', 'catalogVersion'),
+        { version: increment(1), updatedAt: new Date().toISOString() },
+        { merge: true }
+      );
+      catalogVersionRef.current += 1;
+    } catch {
+      // No interrumpir la acción principal si falla el incremento de versión
+    }
+  }, []);
+
+  // ── Carga pública inicial con verificación de versión (1 lectura liviana) ──
   const loadPublicCatalog = useCallback(
     async (options?: { force?: boolean }) => {
-      const cached = readPublicCatalogCache();
-      const cacheIsFresh =
-        !options?.force &&
-        cached !== null &&
-        Date.now() - cached.savedAt < PUBLIC_CATALOG_CACHE_TTL_MS;
-
-      if (cacheIsFresh) {
-        setIsLoadingData(false);
-        return;
-      }
-
       if (publicCatalogInFlightRef.current) {
         return publicCatalogInFlightRef.current;
       }
 
+      const cached = readPublicCatalogCache();
       if (!cached) {
         setIsLoadingData(true);
       }
 
       const task = (async () => {
         try {
+          const now = Date.now();
+          let remoteVersion = cached?.version ?? 0;
+          let versionChanged = false;
+
+          if (!options?.force) {
+            try {
+              const versionSnap = await getDoc(doc(db, 'meta', 'catalogVersion'));
+              if (versionSnap.exists()) {
+                const v = versionSnap.data()?.version;
+                if (typeof v === 'number' && Number.isFinite(v)) {
+                  remoteVersion = v;
+                  versionChanged = !cached || remoteVersion !== cached.version;
+                }
+              }
+            } catch (verErr) {
+              if (isQuotaExceededError(verErr)) {
+                console.warn('Cuota diaria de lecturas alcanzada al verificar versión; usando caché local.');
+                notifyQuotaExceeded();
+                return;
+              }
+            }
+          } else {
+            versionChanged = true;
+          }
+
+          const staticExpired = !cached || now - cached.staticSavedAt >= STATIC_CATALOG_TTL_MS;
+          const prosExpired = !cached || now - cached.prosSavedAt >= PROFESSIONALS_CACHE_TTL_MS;
+
+          const needStatic = Boolean(options?.force) || versionChanged || staticExpired;
+          const needPros = Boolean(options?.force) || versionChanged || prosExpired;
+
+          // Si el número de versión no cambió y los TTLs siguen vigentes: 0 lecturas de colecciones
+          if (!needStatic && !needPros && cached) {
+            catalogVersionRef.current = cached.version;
+            hasCloudDataRef.current = true;
+            setIsQuotaExceeded(false);
+            return;
+          }
+
           const [catSnap, citySnap, bizSnap, subSnap, proSnap] = await Promise.all([
-            getDocs(query(collection(db, 'categories'), limit(100))),
-            getDocs(query(collection(db, 'cities'), limit(150))),
-            getDocs(query(collection(db, 'partnerBusinesses'), limit(100))),
-            getDoc(doc(db, 'settings', 'subscription')),
-            getDocs(query(collection(db, 'professionals'), where('visible', '==', true), limit(100))),
+            needStatic ? getDocs(query(collection(db, 'categories'), limit(100))) : Promise.resolve(null),
+            needStatic ? getDocs(query(collection(db, 'cities'), limit(150))) : Promise.resolve(null),
+            needStatic ? getDocs(query(collection(db, 'partnerBusinesses'), limit(100))) : Promise.resolve(null),
+            needStatic ? getDoc(doc(db, 'settings', 'subscription')) : Promise.resolve(null),
+            needPros
+              ? getDocs(query(collection(db, 'professionals'), where('visible', '==', true), limit(100)))
+              : Promise.resolve(null),
           ]);
 
+          const nextCategories = catSnap
+            ? !catSnap.empty
+              ? sortCategoriesAlpha(
+                  catSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Category, 'id'>) }))
+                )
+              : null
+            : cached?.categories ?? null;
+
+          const nextCities = citySnap
+            ? !citySnap.empty
+              ? citySnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<City, 'id'>) }))
+              : null
+            : cached?.cities ?? null;
+
+          const nextBusinesses = bizSnap
+            ? !bizSnap.empty
+              ? bizSnap.docs.map((d) => ({
+                  id: d.id,
+                  ...(d.data() as Omit<PartnerBusiness, 'id'>),
+                }))
+              : null
+            : cached?.partnerBusinesses ?? null;
+
+          const nextSubConfig = subSnap
+            ? subSnap.exists()
+              ? (subSnap.data() as SubscriptionConfig)
+              : DEFAULT_SUBSCRIPTION_CONFIG
+            : cached?.subscriptionConfig ?? DEFAULT_SUBSCRIPTION_CONFIG;
+
+          const nextProfessionals: Professional[] = proSnap
+            ? !proSnap.empty
+              ? proSnap.docs.map((d) => {
+                  const data = d.data();
+                  return {
+                    id: d.id,
+                    ownerUid: data.ownerUid || '',
+                    email: '',
+                    firstName: data.firstName || '',
+                    lastName: data.lastName || '',
+                    phone: '',
+                    whatsapp: data.whatsapp || '',
+                    businessName: data.businessName || '',
+                    bio: data.bio || '',
+                    baseCity: data.baseCity || '',
+                    workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
+                    categories: Array.isArray(data.categories) ? data.categories : [],
+                    profileImage: data.profileImage,
+                    gallery: Array.isArray(data.gallery) ? data.gallery : [],
+                    address: data.address || '',
+                    schedules: Array.isArray(data.schedules) ? data.schedules : [],
+                    paymentMethods: Array.isArray(data.paymentMethods) ? data.paymentMethods : [],
+                    budgetPolicy: data.budgetPolicy || 'Presupuesto sin cargo',
+                    issuesInvoice: Boolean(data.issuesInvoice),
+                    service24h: Boolean(data.service24h),
+                    instagram: data.instagram || '',
+                    facebook: data.facebook || '',
+                    visible: Boolean(data.visible),
+                    subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
+                    tags: Array.isArray(data.tags) ? data.tags : [],
+                    adminMessages: [],
+                    reviews: [],
+                    reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
+                    reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
+                    reviewsLoaded: false,
+                    galleryLoaded: false,
+                    reviewKeywordHash: data.reviewKeywordHash || '',
+                    reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
+                    hasCapDocument: Boolean(data.hasCapDocument),
+                    capUploadedAt: data.capUploadedAt,
+                    registeredAt: data.registeredAt || '',
+                    onboardingCompleted: Boolean(data.onboardingCompleted),
+                    alertsEnabled: Boolean(data.alertsEnabled),
+                    verificationStatus: data.verificationStatus || 'Pendiente',
+                  };
+                })
+              : []
+            : cached?.professionals ?? [];
+
           const hasAnyData =
-            !catSnap.empty || !citySnap.empty || !bizSnap.empty || !proSnap.empty;
+            Boolean(nextCategories && nextCategories.length > 0) ||
+            Boolean(nextCities && nextCities.length > 0) ||
+            Boolean(nextBusinesses && nextBusinesses.length > 0) ||
+            nextProfessionals.length > 0;
 
           let seeded = hasAnyData;
           if (!hasAnyData) {
@@ -468,97 +705,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             seeded = seedSnap.exists() && Boolean(seedSnap.data()?.seeded);
           }
 
-          setIsDatabaseSeeded(seeded);
+          const finalCategories = nextCategories ?? (!seeded ? sortCategoriesAlpha(INITIAL_CATEGORIES) : []);
+          const finalCities = nextCities ?? (!seeded ? INITIAL_CITIES : []);
+          const finalBusinesses = nextBusinesses ?? (!seeded ? INITIAL_PARTNER_BUSINESSES : []);
 
-          const nextCategories = !catSnap.empty
-            ? sortCategoriesAlpha(
-                catSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Category, 'id'>) }))
-              )
-            : !seeded
-              ? sortCategoriesAlpha(INITIAL_CATEGORIES)
-              : [];
-
-          const nextCities = !citySnap.empty
-            ? citySnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<City, 'id'>) }))
-            : !seeded
-              ? INITIAL_CITIES
-              : [];
-
-          const nextBusinesses = !bizSnap.empty
-            ? bizSnap.docs.map((d) => ({
-                id: d.id,
-                ...(d.data() as Omit<PartnerBusiness, 'id'>),
-              }))
-            : !seeded
-              ? INITIAL_PARTNER_BUSINESSES
-              : [];
-
-          const nextSubConfig = subSnap.exists()
-            ? (subSnap.data() as SubscriptionConfig)
-            : DEFAULT_SUBSCRIPTION_CONFIG;
-
-          const nextProfessionals: Professional[] = !proSnap.empty
-            ? proSnap.docs.map((d) => {
-                const data = d.data();
-                return {
-                  id: d.id,
-                  ownerUid: data.ownerUid || '',
-                  email: '',
-                  firstName: data.firstName || '',
-                  lastName: data.lastName || '',
-                  phone: '',
-                  whatsapp: data.whatsapp || '',
-                  businessName: data.businessName || '',
-                  bio: data.bio || '',
-                  baseCity: data.baseCity || '',
-                  workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
-                  categories: Array.isArray(data.categories) ? data.categories : [],
-                  profileImage: data.profileImage,
-                  gallery: Array.isArray(data.gallery) ? data.gallery : [],
-                  address: data.address || '',
-                  schedules: Array.isArray(data.schedules) ? data.schedules : [],
-                  paymentMethods: Array.isArray(data.paymentMethods) ? data.paymentMethods : [],
-                  budgetPolicy: data.budgetPolicy || 'Presupuesto sin cargo',
-                  issuesInvoice: Boolean(data.issuesInvoice),
-                  service24h: Boolean(data.service24h),
-                  instagram: data.instagram || '',
-                  facebook: data.facebook || '',
-                  visible: Boolean(data.visible),
-                  subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
-                  tags: Array.isArray(data.tags) ? data.tags : [],
-                  adminMessages: [],
-                  reviews: [],
-                  reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : 0,
-                  reviewSum: typeof data.reviewSum === 'number' ? data.reviewSum : 0,
-                  reviewsLoaded: false,
-                  galleryLoaded: false,
-                  reviewKeywordHash: data.reviewKeywordHash || '',
-                  reviewKeywordEnabled: Boolean(data.reviewKeywordEnabled),
-                  hasCapDocument: Boolean(data.hasCapDocument),
-                  capUploadedAt: data.capUploadedAt,
-                  registeredAt: data.registeredAt || '',
-                  onboardingCompleted: Boolean(data.onboardingCompleted),
-                  alertsEnabled: Boolean(data.alertsEnabled),
-                  verificationStatus: data.verificationStatus || 'Pendiente',
-                };
-              })
-            : [];
-
+          catalogVersionRef.current = remoteVersion;
           hasCloudDataRef.current = true;
+          setIsDatabaseSeeded(seeded);
           setIsQuotaExceeded(false);
-          setCategories(nextCategories);
-          setCities(nextCities);
-          setPartnerBusinesses(nextBusinesses);
+          setCategories(finalCategories);
+          setCities(finalCities);
+          setPartnerBusinesses(finalBusinesses);
           setSubscriptionConfig(nextSubConfig);
           setProfessionals(nextProfessionals);
 
           writePublicCatalogCache({
+            version: remoteVersion,
             seeded,
-            categories: nextCategories,
-            cities: nextCities,
-            partnerBusinesses: nextBusinesses,
+            categories: finalCategories,
+            cities: finalCities,
+            partnerBusinesses: finalBusinesses,
             subscriptionConfig: nextSubConfig,
             professionals: nextProfessionals,
+            staticSavedAt: needStatic ? now : cached?.staticSavedAt ?? now,
+            prosSavedAt: needPros ? now : cached?.prosSavedAt ?? now,
           });
         } catch (error) {
           if (isQuotaExceededError(error)) {
@@ -586,6 +756,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hasCloudDataRef.current) return;
     writePublicCatalogCache({
+      version: catalogVersionRef.current,
       seeded: isDatabaseSeeded,
       categories,
       cities,
@@ -1211,9 +1382,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           await setDoc(doc(db, 'professionals', id, 'public', 'gallery'), {
             images: nextGallery,
           });
+          writeCachedGallery(id, nextGallery);
         }
         if (Object.keys(privateUpdate).length > 0) {
           await updateDoc(doc(db, 'professionals', id, 'private', 'account'), privateUpdate);
+        }
+        if (Object.keys(publicUpdate).length > 0) {
+          await bumpCatalogVersion();
         }
         setProfessionals((prev) =>
           prev.map((p) => {
@@ -1323,25 +1498,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const loadProfessionalReviews = useCallback(async (id: string) => {
-    try {
-      const snap = await getDocs(
-        query(collection(db, 'professionals', id, 'reviews'), orderBy('date', 'desc'), limit(50))
-      );
-      const loaded: Review[] = snap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<Review, 'id'>),
-      }));
-      setProfessionals((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, reviews: loaded, reviewsLoaded: true } : p))
-      );
-    } catch (error) {
-      console.error('Error cargando reseñas:', error);
-    }
-  }, []);
+  const loadProfessionalReviews = useCallback(
+    async (id: string) => {
+      const cached = readCachedReviews(id);
+      if (cached) {
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, reviews: cached, reviewsLoaded: true } : p))
+        );
+        return;
+      }
+      try {
+        const snap = await getDocs(
+          query(collection(db, 'professionals', id, 'reviews'), orderBy('date', 'desc'), limit(50))
+        );
+        const loaded: Review[] = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Review, 'id'>),
+        }));
+        writeCachedReviews(id, loaded);
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, reviews: loaded, reviewsLoaded: true } : p))
+        );
+      } catch (error) {
+        if (isQuotaExceededError(error)) {
+          notifyQuotaExceeded();
+        } else {
+          console.error('Error cargando reseñas:', error);
+        }
+      }
+    },
+    [notifyQuotaExceeded]
+  );
 
   const loadProfessionalGallery = useCallback(
     async (id: string) => {
+      const cached = readCachedGallery(id);
+      if (cached) {
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, gallery: cached, galleryLoaded: true } : p))
+        );
+        return;
+      }
       try {
         const snap = await getDoc(doc(db, 'professionals', id, 'public', 'gallery'));
         if (snap.exists()) {
@@ -1349,6 +1546,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const images = Array.isArray(raw)
             ? raw.filter((u): u is string => typeof u === 'string').slice(0, MAX_GALLERY_IMAGES)
             : [];
+          writeCachedGallery(id, images);
           setProfessionals((prev) =>
             prev.map((p) => (p.id === id ? { ...p, gallery: images, galleryLoaded: true } : p))
           );
@@ -1383,6 +1581,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await deleteDoc(doc(db, 'professionals', id, 'private', 'cap')).catch(() => {});
         await deleteDoc(doc(db, 'professionals', id, 'private', 'account')).catch(() => {});
         await deleteDoc(doc(db, 'professionals', id));
+        removeCachedReviews(id);
+        await bumpCatalogVersion();
         setProfessionals((prev) => prev.filter((p) => p.id !== id));
         if (currentUserId === id) {
           setCurrentUserId(null);
@@ -1427,17 +1627,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...(review.zone?.trim() ? { zone: review.zone.trim() } : {}),
         };
         setProfessionals((prev) =>
-          prev.map((p) =>
-            p.id === professionalId
-              ? {
-                  ...p,
-                  reviews: [newReview, ...p.reviews],
-                  reviewCount: (p.reviewCount ?? p.reviews.length) + 1,
-                  reviewSum:
-                    (p.reviewSum ?? p.reviews.reduce((a, r) => a + r.rating, 0)) + review.rating,
-                }
-              : p
-          )
+          prev.map((p) => {
+            if (p.id !== professionalId) return p;
+            const nextReviews = [newReview, ...p.reviews];
+            writeCachedReviews(professionalId, nextReviews);
+            return {
+              ...p,
+              reviews: nextReviews,
+              reviewCount: (p.reviewCount ?? p.reviews.length) + 1,
+              reviewSum:
+                (p.reviewSum ?? p.reviews.reduce((a, r) => a + r.rating, 0)) + review.rating,
+            };
+          })
         );
         showToast('¡Gracias por dejar tu calificación!');
       } catch (error) {
@@ -1525,6 +1726,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const next = !target.visible;
       try {
         await updateDoc(doc(db, 'professionals', id), { visible: next });
+        await bumpCatalogVersion();
         setProfessionals((prev) => prev.map((p) => (p.id === id ? { ...p, visible: next } : p)));
         showToast(
           next
@@ -1536,13 +1738,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
       }
     },
-    [professionals, showToast]
+    [bumpCatalogVersion, professionals, showToast]
   );
 
   const setProfessionalSubscriptionStatus = useCallback(
     async (id: string, status: SubscriptionStatus) => {
       try {
         await updateDoc(doc(db, 'professionals', id), { subscriptionStatus: status });
+        await bumpCatalogVersion();
         setProfessionals((prev) =>
           prev.map((p) => (p.id === id ? { ...p, subscriptionStatus: status } : p))
         );
@@ -1551,7 +1754,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   const toggleProfessionalTag = useCallback(
@@ -1565,6 +1768,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : [...target.tags, cleanTag];
       try {
         await updateDoc(doc(db, 'professionals', id), { tags: nextTags.slice(0, 15) });
+        await bumpCatalogVersion();
         setProfessionals((prev) =>
           prev.map((p) => (p.id === id ? { ...p, tags: nextTags.slice(0, 15) } : p))
         );
@@ -1572,7 +1776,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
       }
     },
-    [professionals]
+    [bumpCatalogVersion, professionals]
   );
 
   const sendAdminMessage = useCallback(
@@ -1649,6 +1853,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           verificationStatus: 'Verificado',
           tags: nextTags,
         });
+        await bumpCatalogVersion();
         await updateDoc(doc(db, 'professionals', id, 'private', 'account'), {
           capReviewNote: deleteField(),
           adminMessages: nextMessages,
@@ -1671,7 +1876,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
       }
     },
-    [professionals, showToast]
+    [bumpCatalogVersion, professionals, showToast]
   );
 
   const rejectPremiumVerification = useCallback(
@@ -1697,6 +1902,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           verificationStatus: 'Rechazado',
           tags: nextTags,
         });
+        await bumpCatalogVersion();
         await updateDoc(doc(db, 'professionals', id, 'private', 'account'), {
           capReviewNote: note.slice(0, 500),
           adminMessages: nextMessages,
@@ -1719,7 +1925,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
       }
     },
-    [professionals, showToast]
+    [bumpCatalogVersion, professionals, showToast]
   );
 
   const revokePremiumVerification = useCallback(
@@ -1732,6 +1938,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           verificationStatus: 'Pendiente',
           tags: nextTags,
         });
+        await bumpCatalogVersion();
         setProfessionals((prev) =>
           prev.map((p) =>
             p.id === id ? { ...p, verificationStatus: 'Pendiente', tags: nextTags } : p
@@ -1742,7 +1949,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
       }
     },
-    [professionals, showToast]
+    [bumpCatalogVersion, professionals, showToast]
   );
 
   // ── Categorías ─────────────────────────────────────────────────────────
@@ -1760,6 +1967,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       try {
         await setDoc(doc(db, 'categories', id), data);
+        await bumpCatalogVersion();
         setCategories((prev) =>
           sortCategoriesAlpha([
             ...prev,
@@ -1776,7 +1984,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.CREATE, `categories/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   const updateCategory = useCallback(
@@ -1791,6 +1999,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       try {
         await setDoc(doc(db, 'categories', id), data);
+        await bumpCatalogVersion();
         setCategories((prev) =>
           sortCategoriesAlpha(
             prev.map((c) => {
@@ -1810,20 +2019,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.UPDATE, `categories/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   const deleteCategory = useCallback(
     async (id: string) => {
       try {
         await deleteDoc(doc(db, 'categories', id));
+        await bumpCatalogVersion();
         setCategories((prev) => prev.filter((c) => c.id !== id));
         showToast('Categoría eliminada de la nube.', 'info');
       } catch (error) {
         handleFirestoreError(error, OperationType.DELETE, `categories/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   // ── Ciudades ───────────────────────────────────────────────────────────
@@ -1838,13 +2048,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       try {
         await setDoc(doc(db, 'cities', id), data);
+        await bumpCatalogVersion();
         setCities((prev) => [...prev, { id, ...data }]);
         showToast(`Ciudad "${cleanName}" guardada en la nube.`);
       } catch (error) {
         handleFirestoreError(error, OperationType.CREATE, `cities/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   const updateCity = useCallback(
@@ -1852,26 +2063,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const data = { name: name.trim().slice(0, 80), province: province.trim().slice(0, 80) };
       try {
         await setDoc(doc(db, 'cities', id), data);
+        await bumpCatalogVersion();
         setCities((prev) => prev.map((c) => (c.id === id ? { id, ...data } : c)));
         showToast('Ciudad actualizada en la nube.');
       } catch (error) {
         handleFirestoreError(error, OperationType.UPDATE, `cities/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   const deleteCity = useCallback(
     async (id: string) => {
       try {
         await deleteDoc(doc(db, 'cities', id));
+        await bumpCatalogVersion();
         setCities((prev) => prev.filter((c) => c.id !== id));
         showToast('Ciudad eliminada de la nube.', 'info');
       } catch (error) {
         handleFirestoreError(error, OperationType.DELETE, `cities/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   // ── Negocios adheridos (carteles del inicio) ───────────────────────────
@@ -1889,13 +2102,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       try {
         await setDoc(doc(db, 'partnerBusinesses', id), data);
+        await bumpCatalogVersion();
         setPartnerBusinesses((prev) => [...prev, { id, ...data }]);
         showToast(`Negocio "${cleanName}" guardado en la nube.`);
       } catch (error) {
         handleFirestoreError(error, OperationType.CREATE, `partnerBusinesses/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   const updatePartnerBusiness = useCallback(
@@ -1911,26 +2125,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       try {
         await setDoc(doc(db, 'partnerBusinesses', id), data);
+        await bumpCatalogVersion();
         setPartnerBusinesses((prev) => prev.map((biz) => (biz.id === id ? { id, ...data } : biz)));
         showToast('Negocio actualizado en la nube.');
       } catch (error) {
         handleFirestoreError(error, OperationType.UPDATE, `partnerBusinesses/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   const deletePartnerBusiness = useCallback(
     async (id: string) => {
       try {
         await deleteDoc(doc(db, 'partnerBusinesses', id));
+        await bumpCatalogVersion();
         setPartnerBusinesses((prev) => prev.filter((biz) => biz.id !== id));
         showToast('Negocio eliminado de la nube.', 'info');
       } catch (error) {
         handleFirestoreError(error, OperationType.DELETE, `partnerBusinesses/${id}`);
       }
     },
-    [showToast]
+    [bumpCatalogVersion, showToast]
   );
 
   // ── Configuración global de suscripción y WhatsApp ─────────────────────
@@ -1939,13 +2155,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const next: SubscriptionConfig = { ...subscriptionConfig, ...patch };
       try {
         await setDoc(doc(db, 'settings', 'subscription'), next);
+        await bumpCatalogVersion();
         setSubscriptionConfig(next);
         showToast('Configuración de suscripción guardada en la nube.');
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, 'settings/subscription');
       }
     },
-    [subscriptionConfig, showToast]
+    [bumpCatalogVersion, subscriptionConfig, showToast]
   );
 
   return (
