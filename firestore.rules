@@ -126,9 +126,9 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'ownerUid', 'firstName', 'lastName', 'whatsapp', 'businessName',
-        'bio', 'baseCity', 'workingZones', 'categories', 'profileImage',
+        'ownerLabel', 'bio', 'baseCity', 'workingZones', 'categories', 'profileImage',
         'gallery', 'address', 'schedules', 'paymentMethods', 'budgetPolicy',
-        'issuesInvoice', 'service24h', 'instagram', 'facebook',
+        'issuesInvoice', 'service24h', 'instagram', 'facebook', 'website',
         'visible', 'subscriptionStatus', 'tags', 'reviewKeywordHash',
         'reviewKeywordEnabled', 'hasCapDocument', 'capUploadedAt',
         'registeredAt', 'onboardingCompleted', 'alertsEnabled',
@@ -139,6 +139,7 @@ service cloud.firestore {
       data.lastName is string && data.lastName.size() <= 60 &&
       data.whatsapp is string && data.whatsapp.size() <= 40 &&
       data.businessName is string && data.businessName.size() <= 120 &&
+      isOptionalString(data, 'ownerLabel', 100) &&
       data.bio is string && data.bio.size() <= 1200 &&
       data.baseCity is string && data.baseCity.size() <= 80 &&
       isStringList(data.workingZones, 30) &&
@@ -153,6 +154,7 @@ service cloud.firestore {
       data.service24h is bool &&
       data.instagram is string && data.instagram.size() <= 120 &&
       data.facebook is string && data.facebook.size() <= 120 &&
+      isOptionalString(data, 'website', 300) &&
       data.visible is bool &&
       data.subscriptionStatus in ['Mes gratis activo', 'Al día', 'Pendiente', 'Pausada'] &&
       isStringList(data.tags, 15) &&
@@ -324,10 +326,10 @@ service cloud.firestore {
           existing().ownerUid == request.auth.uid &&
           incoming().ownerUid == existing().ownerUid &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'firstName', 'lastName', 'whatsapp', 'businessName', 'bio',
+            'firstName', 'lastName', 'whatsapp', 'businessName', 'ownerLabel', 'bio',
             'baseCity', 'workingZones', 'categories', 'profileImage', 'gallery',
             'address', 'schedules', 'paymentMethods', 'budgetPolicy',
-            'issuesInvoice', 'service24h', 'instagram', 'facebook',
+            'issuesInvoice', 'service24h', 'instagram', 'facebook', 'website',
             'reviewKeywordHash', 'reviewKeywordEnabled',
             'hasCapDocument', 'capUploadedAt', 'onboardingCompleted',
             'alertsEnabled', 'verificationStatus'

@@ -16,12 +16,16 @@ import {
   KeyRound,
   Lock,
   CheckCircle2,
+  Globe,
+  ExternalLink,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   buildWhatsappUrl,
   formatDateES,
   formatDaysShort,
+  formatExternalUrl,
+  formatWebsiteDisplay,
   formatWhatsappDisplay,
   getProRatingStats,
   getInitials,
@@ -102,6 +106,9 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
   const isOwner = currentProfessional?.id === pro.id;
   const rawWhatsapp = pro.whatsapp || pro.phone;
   const displayWhatsapp = formatWhatsappDisplay(rawWhatsapp);
+  const safeWebsiteUrl = formatExternalUrl(pro.website);
+  const displayWebsite = formatWebsiteDisplay(pro.website);
+  const displayOwner = (pro.ownerLabel || '').trim();
 
   const configuredKeyword = (pro.reviewKeyword || '').trim();
   const configuredHash = (pro.reviewKeywordHash || '').trim();
@@ -233,7 +240,7 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
               )}
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-              {pro.firstName} {pro.lastName}
+              {displayOwner ? `de ${displayOwner}` : `${pro.firstName} ${pro.lastName}`}
               {pro.baseCity && ` · Base en ${pro.baseCity}`}
             </p>
 
@@ -605,6 +612,24 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                     className="text-sm font-bold text-[#2042a3] dark:text-blue-400 hover:underline tabular-nums"
                   >
                     {displayWhatsapp}
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {safeWebsiteUrl && (
+              <div className="flex items-start gap-3">
+                <Globe className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+                <div className="text-sm text-slate-700 dark:text-slate-300 min-w-0">
+                  <p className="font-semibold text-slate-900 dark:text-white">Web / Portfolio</p>
+                  <a
+                    href={safeWebsiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2042a3] dark:text-blue-400 hover:underline break-all"
+                  >
+                    <span>{displayWebsite || 'Ver enlace'}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </a>
                 </div>
               </div>

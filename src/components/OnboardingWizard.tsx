@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MessageCircle, ArrowRight, ArrowLeft, Check, KeyRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PaymentMethod } from '../types';
-import { buildWhatsappUrl, isValidReviewKeyword } from '../utils/format';
+import { buildWhatsappUrl, formatExternalUrl, isValidReviewKeyword } from '../utils/format';
 import {
   ZonesMultiSelect,
   CategoriesCheckboxSelector,
@@ -24,6 +24,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   const [whatsapp, setWhatsapp] = useState(
     currentProfessional?.whatsapp || currentProfessional?.phone || ''
   );
+  const [website, setWebsite] = useState(currentProfessional?.website || '');
   const [workingZones, setWorkingZones] = useState<string[]>(
     currentProfessional?.workingZones || []
   );
@@ -34,6 +35,9 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   // Paso 2
   const [businessName, setBusinessName] = useState(
     currentProfessional?.businessName || ''
+  );
+  const [ownerLabel, setOwnerLabel] = useState(
+    currentProfessional?.ownerLabel || ''
   );
   const [bio, setBio] = useState(currentProfessional?.bio || '');
   const [profileImage, setProfileImage] = useState<string | undefined>(
@@ -76,10 +80,12 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   const persistDraft = (markComplete = false) => {
     updateProfessional(currentProfessional.id, {
       whatsapp: whatsapp.trim(),
+      website: website.trim().slice(0, 300),
       workingZones,
       baseCity: workingZones[0] || currentProfessional.baseCity,
       categories,
       businessName: businessName.trim() || `${currentProfessional.firstName} ${currentProfessional.lastName}`,
+      ownerLabel: ownerLabel.trim().slice(0, 100),
       bio: bio.slice(0, 1500),
       profileImage,
       gallery,
@@ -99,6 +105,13 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   const handleNextStep1 = () => {
     if (!whatsapp.trim()) {
       showToast('Ingresá tu número de WhatsApp para continuar.', 'error');
+      return;
+    }
+    if (website.trim() && !formatExternalUrl(website)) {
+      showToast(
+        'Ingresá un enlace válido para tu página web o portfolio (ej: https://linktr.ee/tuusuario).',
+        'error'
+      );
       return;
     }
     if (workingZones.length === 0) {
@@ -134,10 +147,12 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
     if (skipNote && isKeywordInvalid) {
       updateProfessional(currentProfessional.id, {
         whatsapp: whatsapp.trim(),
+        website: website.trim().slice(0, 300),
         workingZones,
         baseCity: workingZones[0] || currentProfessional.baseCity,
         categories,
         businessName: businessName.trim() || `${currentProfessional.firstName} ${currentProfessional.lastName}`,
+        ownerLabel: ownerLabel.trim().slice(0, 100),
         bio: bio.slice(0, 1500),
         profileImage,
         gallery,
@@ -223,6 +238,23 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
 
               <div>
                 <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                  Página web, Linktree o portfolio <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span>
+                </label>
+                <input
+                  type="text"
+                  maxLength={300}
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  placeholder="Ej: https://linktr.ee/tuusuario o https://tupagina.com"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Podés sumar un enlace para mostrar tu portfolio de trabajos o catálogo.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Zonas de trabajo *
                 </label>
                 <ZonesMultiSelect selected={workingZones} onChange={setWorkingZones} />
@@ -262,17 +294,39 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                 </p>
               </div>
 
-              <div>
-                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
-                  Nombre del negocio o título profesional
-                </label>
-                <input
-                  type="text"
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="Ej: Juan Funes — Albañilería y Obras"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                />
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                    Nombre del negocio, oficio o título profesional
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    placeholder="Ej: Maxi Lomos · Estudio Cruz del Eje"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                    De: <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span>
+                  </label>
+                  <div className="flex items-center rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus-within:border-[#2042a3] overflow-hidden">
+                    <span className="pl-3.5 pr-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400 select-none">
+                      de
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={ownerLabel}
+                      onChange={(e) => setOwnerLabel(e.target.value)}
+                      placeholder="Ej: Maximiliano Delgado · Marcelo González"
+                      className="w-full pr-3.5 py-2.5 bg-transparent text-slate-900 dark:text-white text-sm focus:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div>

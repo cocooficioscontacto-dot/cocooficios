@@ -143,6 +143,33 @@ export function formatWhatsappDisplay(raw: string): string {
   return trimmed;
 }
 
+export function formatExternalUrl(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed || /\s/.test(trimmed)) return '';
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed);
+  if (hasScheme && !/^https?:\/\//i.test(trimmed)) {
+    return '';
+  }
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    if (!parsed.hostname || !parsed.hostname.includes('.')) return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
+export function formatWebsiteDisplay(raw?: string): string {
+  const safe = formatExternalUrl(raw);
+  if (!safe) return '';
+  return safe
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/$/, '');
+}
+
 export function getAverageRating(reviews: Review[]): number {
   if (!reviews.length) return 0;
   const sum = reviews.reduce((acc, r) => acc + r.rating, 0);

@@ -19,7 +19,7 @@ export function Footer() {
               <BrandLogo size="sm" />
             </button>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-sm">
-              Conectamos a vecinos con profesionales independientes de confianza en su zona.
+              Conectamos a vecinos con profesionales y emprendedores independientes de confianza en su zona.
               Trato directo, sin comisiones ocultas y con calificaciones reales.
             </p>
             <div className="flex items-center gap-4 pt-1">
@@ -146,7 +146,7 @@ export function Footer() {
 
         <div className="pt-6 flex items-center justify-center sm:justify-start">
           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            copyright © 2026 Idealo Diseño - SANZ-MUR Agencia - Cruz del Eje, Córdoba.
+            copyright © 2026 Idealo Diseño - SANZ-MUR - Cruz del Eje, Córdoba.
           </p>
         </div>
       </div>

@@ -247,6 +247,7 @@ function buildPublicProDoc(pro: Professional, ownerUid: string): Record<string, 
     lastName: (pro.lastName || '').slice(0, 60),
     whatsapp: (pro.whatsapp || '').slice(0, 40),
     businessName: (pro.businessName || '').slice(0, 120),
+    ownerLabel: (pro.ownerLabel || '').slice(0, 100),
     bio: (pro.bio || '').slice(0, 1200),
     baseCity: (pro.baseCity || '').slice(0, 80),
     workingZones: (pro.workingZones || []).slice(0, 30),
@@ -260,6 +261,7 @@ function buildPublicProDoc(pro: Professional, ownerUid: string): Record<string, 
     service24h: Boolean(pro.service24h),
     instagram: (pro.instagram || '').slice(0, 120),
     facebook: (pro.facebook || '').slice(0, 120),
+    website: (pro.website || '').slice(0, 300),
     visible: Boolean(pro.visible),
     subscriptionStatus: pro.subscriptionStatus || 'Mes gratis activo',
     tags: (pro.tags || []).slice(0, 15),
@@ -656,6 +658,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     phone: '',
                     whatsapp: data.whatsapp || '',
                     businessName: data.businessName || '',
+                    ownerLabel: data.ownerLabel || '',
                     bio: data.bio || '',
                     baseCity: data.baseCity || '',
                     workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
@@ -670,6 +673,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     service24h: Boolean(data.service24h),
                     instagram: data.instagram || '',
                     facebook: data.facebook || '',
+                    website: data.website || '',
                     visible: Boolean(data.visible),
                     subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
                     tags: Array.isArray(data.tags) ? data.tags : [],
@@ -798,6 +802,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             phone: (privateData.phone as string) || '',
             whatsapp: data.whatsapp || '',
             businessName: data.businessName || '',
+            ownerLabel: data.ownerLabel || '',
             bio: data.bio || '',
             baseCity: data.baseCity || '',
             workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
@@ -812,6 +817,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             service24h: Boolean(data.service24h),
             instagram: data.instagram || '',
             facebook: data.facebook || '',
+            website: data.website || '',
             visible: Boolean(data.visible),
             subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
             tags: Array.isArray(data.tags) ? data.tags : [],
@@ -913,6 +919,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         phone: (privateData.phone as string) || '',
         whatsapp: data.whatsapp || '',
         businessName: data.businessName || '',
+        ownerLabel: data.ownerLabel || '',
         bio: data.bio || '',
         baseCity: data.baseCity || '',
         workingZones: Array.isArray(data.workingZones) ? data.workingZones : [],
@@ -927,6 +934,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         service24h: Boolean(data.service24h),
         instagram: data.instagram || '',
         facebook: data.facebook || '',
+        website: data.website || '',
         visible: Boolean(data.visible),
         subscriptionStatus: data.subscriptionStatus || 'Mes gratis activo',
         tags: Array.isArray(data.tags) ? data.tags : [],
@@ -1066,6 +1074,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           phone: '',
           whatsapp: '',
           businessName: user.displayName || firstName,
+          ownerLabel: '',
           bio: '',
           baseCity: '',
           workingZones: [],
@@ -1081,6 +1090,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           service24h: false,
           instagram: '',
           facebook: '',
+          website: '',
           visible: true,
           subscriptionStatus: 'Mes gratis activo',
           tags: [],
@@ -1261,16 +1271,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         'lastName',
         'whatsapp',
         'businessName',
+        'ownerLabel',
         'bio',
         'baseCity',
         'address',
         'budgetPolicy',
         'instagram',
         'facebook',
+        'website',
       ];
       for (const key of publicStringKeys) {
         if (patch[key] !== undefined) {
-          publicUpdate[key] = patch[key];
+          const val = patch[key];
+          if (key === 'ownerLabel' && typeof val === 'string') {
+            publicUpdate[key] = val.slice(0, 100);
+          } else if (key === 'website' && typeof val === 'string') {
+            publicUpdate[key] = val.slice(0, 300);
+          } else {
+            publicUpdate[key] = val;
+          }
         }
       }
 

@@ -20,6 +20,7 @@ import { useApp } from '../context/AppContext';
 import {
   buildWhatsappUrl,
   formatDateES,
+  formatExternalUrl,
   formatFileSize,
   isPremiumVerified,
   isValidReviewKeyword,
@@ -56,7 +57,9 @@ export function DashboardView() {
   } = useApp();
 
   const [businessName, setBusinessName] = useState('');
+  const [ownerLabel, setOwnerLabel] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [website, setWebsite] = useState('');
   const [bio, setBio] = useState('');
   const [workingZones, setWorkingZones] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -94,7 +97,9 @@ export function DashboardView() {
   const syncFormFromProfessional = () => {
     if (!currentProfessional) return;
     setBusinessName(currentProfessional.businessName);
+    setOwnerLabel(currentProfessional.ownerLabel || '');
     setWhatsapp(currentProfessional.whatsapp || currentProfessional.phone || '');
+    setWebsite(currentProfessional.website || '');
     setBio(currentProfessional.bio);
     setWorkingZones(currentProfessional.workingZones);
     setCategories(currentProfessional.categories);
@@ -172,9 +177,19 @@ export function DashboardView() {
       );
       return;
     }
+    const trimmedWebsite = website.trim();
+    if (trimmedWebsite && !formatExternalUrl(trimmedWebsite)) {
+      showToast(
+        'Ingresá un enlace válido para tu página web o portfolio (ej: https://linktr.ee/tuusuario).',
+        'error'
+      );
+      return;
+    }
     updateProfessional(currentProfessional.id, {
       businessName: businessName.trim() || `${currentProfessional.firstName} ${currentProfessional.lastName}`,
+      ownerLabel: ownerLabel.trim().slice(0, 100),
       whatsapp: whatsapp.trim(),
+      website: trimmedWebsite.slice(0, 300),
       bio: bio.slice(0, 1500),
       workingZones,
       baseCity: workingZones[0] || currentProfessional.baseCity,
@@ -376,16 +391,42 @@ export function DashboardView() {
               </p>
             </div>
 
-            <div>
-              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
-                Nombre del negocio o título profesional
-              </label>
-              <input
-                type="text"
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-              />
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                  Nombre del negocio, oficio o título profesional
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="Ej: Maxi Lomos · Estudio Cruz del Eje"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                  De: <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span>
+                </label>
+                <div className="flex items-center rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus-within:border-[#2042a3] overflow-hidden">
+                  <span className="pl-3.5 pr-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400 select-none">
+                    de
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={ownerLabel}
+                    onChange={(e) => setOwnerLabel(e.target.value)}
+                    placeholder="Ej: Maximiliano Delgado · Marcelo González"
+                    className="w-full pr-3.5 py-2.5 bg-transparent text-slate-900 dark:text-white text-sm focus:outline-none"
+                  />
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
+                  Se mostrará debajo del nombre del negocio para que sepan quién está detrás del servicio.
+                </p>
+              </div>
             </div>
 
             <div>
@@ -401,6 +442,23 @@ export function DashboardView() {
               />
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
                 Las personas verán este número en tu perfil público y podrán escribirte directo por WhatsApp.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                Página web, Linktree o portfolio <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span>
+              </label>
+              <input
+                type="text"
+                maxLength={300}
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="Ej: https://linktr.ee/tuusuario o https://tupagina.com"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
+                Agregá un enlace para mostrar tu portfolio de trabajos, catálogo o sitio web.
               </p>
             </div>
 

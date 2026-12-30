@@ -59,6 +59,7 @@ export interface Professional {
   phone: string; // Número personal/registro (privado)
   whatsapp: string; // WhatsApp público para clientes
   businessName: string;
+  ownerLabel?: string; // Nombre del titular/responsable mostrado como "de: ..."
   bio: string;
   baseCity: string;
   workingZones: string[]; // Múltiples zonas donde trabaja
@@ -73,6 +74,7 @@ export interface Professional {
   service24h: boolean;
   instagram: string;
   facebook: string;
+  website?: string; // Enlace a página web, Linktree, portfolio, etc.
   // Negocio y administración
   visible: boolean;
   subscriptionStatus: SubscriptionStatus;

@@ -222,7 +222,8 @@ export function HomeView() {
         const matchesCat =
           !catQuery ||
           p.categories.some((c) => c.toLowerCase().includes(catQuery)) ||
-          p.businessName.toLowerCase().includes(catQuery);
+          p.businessName.toLowerCase().includes(catQuery) ||
+          (p.ownerLabel || '').toLowerCase().includes(catQuery);
 
         // LÓGICA CLAVE: Un profesional coincide si la ciudad está en cualquiera de sus workingZones
         const matchesCity =
@@ -310,7 +311,7 @@ export function HomeView() {
                 </span>
               </h1>
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl mb-8">
-                Encontrá profesionales independientes de tu ciudad, revisá reseñas reales y
+                Encontrá profesionales, oficios y servicios de personas independientes de tu ciudad, revisá reseñas reales y
                 contactalos directo por WhatsApp. Sin intermediarios ni comisiones para vos.
               </p>
 
@@ -492,6 +493,11 @@ export function HomeView() {
                         <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#2042a3] dark:group-hover:text-blue-400 transition-colors leading-snug line-clamp-2">
                           {pro.businessName || `${pro.firstName} ${pro.lastName}`}
                         </h3>
+                        {pro.ownerLabel?.trim() && (
+                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            de {pro.ownerLabel.trim()}
+                          </p>
+                        )}
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 truncate">
                           {pro.categories.join(' · ') || 'Oficios generales'}
                         </p>
@@ -684,7 +690,7 @@ export function HomeView() {
               Por qué elegir COCO-OFICIOS
             </h2>
             <p className="text-base text-slate-600 dark:text-slate-400 mt-2">
-              Pensado para generar confianza real entre vecinos y trabajadores locales.
+              Pensado para generar confianza real entre vecinos y trabajadores.
             </p>
           </div>
 
@@ -693,12 +699,12 @@ export function HomeView() {
               {
                 icon: Star,
                 title: 'Calificaciones y comentarios',
-                desc: 'Cada cliente puede calificar al profesional y contar cómo fue su experiencia real.',
+                desc: 'Cada cliente puede calificar al profesional o el servicio y contar cómo fue su experiencia real.',
               },
               {
                 icon: MapPin,
                 title: 'Servicios por ciudad',
-                desc: 'Encontrá fácilmente las categorías disponibles y profesionales que llegan hasta tu zona.',
+                desc: 'Encontrá fácilmente las categorías disponibles y profesionales/emprendedores que llegan hasta tu zona.',
               },
               {
                 icon: Users,
@@ -707,7 +713,7 @@ export function HomeView() {
               },
               {
                 icon: FileCheck2,
-                title: 'Perfil profesional con datos reales',
+                title: 'Perfil emprendedor / servicios con datos reales',
                 desc: 'Fotos de obras, galería, ubicación de taller y contacto directo verificado por WhatsApp.',
               },
             ].map((b) => {
