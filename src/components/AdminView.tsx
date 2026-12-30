@@ -61,6 +61,7 @@ export function AdminView() {
     subscriptionConfig,
     toggleProfessionalVisibility,
     toggleProfessionalTag,
+    renameProfessionalTag,
     sendAdminMessage,
     approvePremiumVerification,
     rejectPremiumVerification,
@@ -91,6 +92,26 @@ export function AdminView() {
   // Modal etiquetas
   const [tagTargetId, setTagTargetId] = useState<string | null>(null);
   const [customTag, setCustomTag] = useState('');
+  const [editingTagName, setEditingTagName] = useState<string | null>(null);
+  const [editingTagValue, setEditingTagValue] = useState('');
+  const [savedCustomTags, setSavedCustomTags] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('coco_admin_custom_tags_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('coco_admin_custom_tags_v1', JSON.stringify(savedCustomTags));
+    } catch {
+      // ignore storage errors
+    }
+  }, [savedCustomTags]);
 
   // Modal vista previa CAP
   const [capTargetId, setCapTargetId] = useState<string | null>(null);
@@ -1306,85 +1327,273 @@ export function AdminView() {
       )}
 
       {/* Modal: Etiquetas promocionales */}
-      {tagTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
-          onClick={() => setTagTargetId(null)}
-        >
+      {tagTarget && (() => {
+        const defaultTags = SUGGESTED_TAGS.filter((tag) => tag !== 'Verificado');
+        const allAvailableTags: string[] = [];
+        const addUnique = (raw: string) => {
+          const clean = raw.trim();
+          if (!clean) return;
+          if (clean.toLowerCase() === 'verificado' || clean === 'Promo Mes Gratis') return;
+          if (!allAvailableTags.some((t) => t.toLowerCase() === clean.toLowerCase())) {
+            allAvailableTags.push(clean);
+          }
+        };
+        defaultTags.forEach(addUnique);
+        savedCustomTags.forEach(addUnique);
+        tagTarget.tags.forEach(addUnique);
+        professionals.forEach((p) => p.tags.forEach(addUnique));
+
+        const closeTagModal = () => {
+          setTagTargetId(null);
+          setEditingTagName(null);
+          setEditingTagValue('');
+          setCustomTag('');
+        };
+
+        const handleAddCustomTag = (e: React.FormEvent) => {
+          e.preventDefault();
+          const clean = customTag.trim();
+          if (!clean || clean.toLowerCase() === 'verificado') return;
+          const existingMatch = allAvailableTags.find(
+            (t) => t.toLowerCase() === clean.toLowerCase()
+          );
+          const tagToUse = existingMatch || clean;
+          const isDefault = defaultTags.some((t) => t.toLowerCase() === tagToUse.toLowerCase());
+          if (!isDefault) {
+            setSavedCustomTags((prev) =>
+              prev.some((t) => t.toLowerCase() === tagToUse.toLowerCase())
+                ? prev
+                : [...prev, tagToUse]
+            );
+          }
+          if (!tagTarget.tags.includes(tagToUse)) {
+            void toggleProfessionalTag(tagTarget.id, tagToUse);
+          }
+          setCustomTag('');
+        };
+
+        const handleSaveTagRename = (oldName: string) => {
+          const cleanNew = editingTagValue.trim();
+          if (!cleanNew || cleanNew.toLowerCase() === 'verificado') {
+            setEditingTagName(null);
+            return;
+          }
+          if (cleanNew === oldName) {
+            setEditingTagName(null);
+            return;
+          }
+          const isDefaultNew = defaultTags.some((t) => t.toLowerCase() === cleanNew.toLowerCase());
+          setSavedCustomTags((prev) => {
+            const withoutOld = prev.filter((t) => t.toLowerCase() !== oldName.toLowerCase());
+            if (isDefaultNew) return withoutOld;
+            if (withoutOld.some((t) => t.toLowerCase() === cleanNew.toLowerCase())) {
+              return withoutOld;
+            }
+            return [...withoutOld, cleanNew];
+          });
+          if (tagTarget.tags.includes(oldName)) {
+            void renameProfessionalTag(tagTarget.id, oldName, cleanNew);
+          }
+          setEditingTagName(null);
+          setEditingTagValue('');
+        };
+
+        const handleRemoveTag = (tag: string, isDefault: boolean) => {
+          if (tagTarget.tags.includes(tag)) {
+            void toggleProfessionalTag(tagTarget.id, tag);
+          }
+          if (!isDefault) {
+            setSavedCustomTags((prev) =>
+              prev.filter((t) => t.toLowerCase() !== tag.toLowerCase())
+            );
+          }
+          if (editingTagName === tag) {
+            setEditingTagName(null);
+            setEditingTagValue('');
+          }
+        };
+
+        return (
           <div
-            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-fade-in"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+            onClick={closeTagModal}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-[#2042a3] dark:text-blue-400">
-                Etiquetas para {tagTarget.firstName} {tagTarget.lastName}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setTagTargetId(null)}
-                className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              La insignia <strong>Verificado Premium</strong> se aprueba desde el botón{' '}
-              <strong>Ver CAP</strong> una vez comprobado el certificado.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {SUGGESTED_TAGS.filter((tag) => tag !== 'Verificado').map((tag) => {
-                const active = tagTarget.tags.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => toggleProfessionalTag(tagTarget.id, tag)}
-                    className={`px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
-                      active
-                        ? 'bg-[#2042a3] border-[#2042a3] text-white'
-                        : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#2042a3]'
-                    }`}
-                  >
-                    {active ? `✓ ${tag}` : `+ ${tag}`}
-                  </button>
-                );
-              })}
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!customTag.trim()) return;
-                toggleProfessionalTag(tagTarget.id, customTag);
-                setCustomTag('');
-              }}
-              className="flex gap-2 pt-2"
+            <div
+              className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-fade-in"
+              onClick={(e) => e.stopPropagation()}
             >
-              <input
-                type="text"
-                value={customTag}
-                onChange={(e) => setCustomTag(e.target.value)}
-                placeholder="Otra etiqueta personalizada..."
-                className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 text-xs font-bold hover:bg-[#dfe7f9] dark:hover:bg-slate-700"
-              >
-                Sumar
-              </button>
-            </form>
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setTagTargetId(null)}
-                className="px-4 py-2 rounded-lg bg-[#2042a3] text-white text-xs font-bold"
-              >
-                Listo
-              </button>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-base font-extrabold text-[#2042a3] dark:text-blue-400">
+                  Etiquetas para {tagTarget.firstName} {tagTarget.lastName}
+                </h3>
+                <button
+                  type="button"
+                  onClick={closeTagModal}
+                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                  aria-label="Cerrar etiquetas"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Hacé clic en una etiqueta para mostrarla u ocultarla en el perfil. Usá el lápiz
+                para editarla o la <strong>×</strong> para quitarla. La insignia{' '}
+                <strong>Verificado Premium</strong> se aprueba desde <strong>Ver CAP</strong>.
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {allAvailableTags.map((tag) => {
+                  const active = tagTarget.tags.includes(tag);
+                  const isDefault = defaultTags.some((t) => t.toLowerCase() === tag.toLowerCase());
+
+                  if (editingTagName === tag) {
+                    return (
+                      <form
+                        key={tag}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleSaveTagRename(tag);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#2042a3] bg-[#eef2fc] dark:bg-slate-800"
+                      >
+                        <input
+                          type="text"
+                          autoFocus
+                          value={editingTagValue}
+                          onChange={(e) => setEditingTagValue(e.target.value)}
+                          className="w-32 px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-[#2042a3]"
+                        />
+                        <button
+                          type="submit"
+                          className="p-1 rounded bg-[#2042a3] text-white hover:bg-[#17317c]"
+                          title="Guardar nombre"
+                          aria-label="Guardar nombre"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingTagName(null);
+                            setEditingTagValue('');
+                          }}
+                          className="p-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"
+                          title="Cancelar edición"
+                          aria-label="Cancelar edición"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </form>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={tag}
+                      className={`inline-flex items-center rounded-lg border text-xs font-bold transition-colors overflow-hidden ${
+                        active
+                          ? 'bg-[#2042a3] border-[#2042a3] text-white'
+                          : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isDefault) {
+                            setSavedCustomTags((prev) =>
+                              prev.some((t) => t.toLowerCase() === tag.toLowerCase())
+                                ? prev
+                                : [...prev, tag]
+                            );
+                          }
+                          void toggleProfessionalTag(tagTarget.id, tag);
+                        }}
+                        title={
+                          active
+                            ? `Visible en el perfil — clic para ocultar "${tag}"`
+                            : `Oculta — clic para mostrar "${tag}"`
+                        }
+                        className={`px-3 py-2 inline-flex items-center gap-1.5 transition-colors ${
+                          active
+                            ? 'hover:bg-[#17317c]'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-700/70'
+                        }`}
+                      >
+                        <span>{active ? `✓ ${tag}` : `+ ${tag}`}</span>
+                      </button>
+
+                      {!isDefault && (
+                        <div
+                          className={`inline-flex items-center border-l ${
+                            active
+                              ? 'border-white/20'
+                              : 'border-slate-200 dark:border-slate-700'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTagName(tag);
+                              setEditingTagValue(tag);
+                            }}
+                            title={`Editar "${tag}"`}
+                            aria-label={`Editar etiqueta ${tag}`}
+                            className={`p-2 transition-colors ${
+                              active
+                                ? 'text-white/85 hover:text-white hover:bg-[#17317c]'
+                                : 'text-slate-500 dark:text-slate-400 hover:text-[#2042a3] dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+                            }`}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTag(tag, false)}
+                            title={`Quitar "${tag}"`}
+                            aria-label={`Quitar etiqueta ${tag}`}
+                            className={`p-2 transition-colors ${
+                              active
+                                ? 'text-white/85 hover:text-white hover:bg-red-600'
+                                : 'text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
+                            }`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <form onSubmit={handleAddCustomTag} className="flex gap-2 pt-2">
+                <input
+                  type="text"
+                  value={customTag}
+                  onChange={(e) => setCustomTag(e.target.value)}
+                  placeholder="Otra etiqueta personalizada..."
+                  className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:border-[#2042a3] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#eef2fc] dark:bg-slate-800 text-[#2042a3] dark:text-blue-400 text-xs font-bold hover:bg-[#dfe7f9] dark:hover:bg-slate-700"
+                >
+                  Sumar
+                </button>
+              </form>
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={closeTagModal}
+                  className="px-4 py-2 rounded-lg bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c]"
+                >
+                  Listo
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
       {/* Modal: Vista previa y aprobación de CAP */}
       {capTarget && capTarget.capDocument && (
         <CapPreviewModal

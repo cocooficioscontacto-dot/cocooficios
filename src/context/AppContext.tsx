@@ -370,6 +370,7 @@ interface AppContextValue {
   toggleProfessionalVisibility: (id: string) => Promise<void>;
   setProfessionalSubscriptionStatus: (id: string, status: SubscriptionStatus) => Promise<void>;
   toggleProfessionalTag: (id: string, tag: string) => Promise<void>;
+  renameProfessionalTag: (id: string, oldTag: string, newTag: string) => Promise<void>;
   sendAdminMessage: (id: string, text: string) => Promise<void>;
   markAdminMessagesRead: (id: string) => Promise<void>;
   approvePremiumVerification: (id: string) => Promise<void>;
@@ -1720,6 +1721,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [bumpCatalogVersion, professionals]
   );
 
+  const renameProfessionalTag = useCallback(
+    async (id: string, oldTag: string, newTag: string) => {
+      const cleanOld = oldTag.trim();
+      const cleanNew = newTag.trim();
+      if (
+        !cleanOld ||
+        !cleanNew ||
+        cleanOld.toLowerCase() === 'verificado' ||
+        cleanNew.toLowerCase() === 'verificado'
+      ) {
+        return;
+      }
+      const target = professionals.find((p) => p.id === id);
+      if (!target) return;
+      if (!target.tags.includes(cleanOld)) return;
+
+      const deduped: string[] = [];
+      for (const t of target.tags) {
+        const candidate = t === cleanOld ? cleanNew : t;
+        if (!deduped.some((existing) => existing.toLowerCase() === candidate.toLowerCase())) {
+          deduped.push(candidate);
+        }
+      }
+      const nextTags = deduped.slice(0, 15);
+      try {
+        await updateDoc(doc(db, 'professionals', id), { tags: nextTags });
+        await bumpCatalogVersion();
+        setProfessionals((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, tags: nextTags } : p))
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `professionals/${id}`);
+      }
+    },
+    [bumpCatalogVersion, professionals]
+  );
+
   const sendAdminMessage = useCallback(
     async (id: string, text: string) => {
       const clean = text.trim();
@@ -2154,6 +2192,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleProfessionalVisibility,
         setProfessionalSubscriptionStatus,
         toggleProfessionalTag,
+        renameProfessionalTag,
         sendAdminMessage,
         markAdminMessagesRead,
         approvePremiumVerification,
