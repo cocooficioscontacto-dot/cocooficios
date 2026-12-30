@@ -246,6 +246,8 @@ function buildPublicProDoc(pro: Professional, ownerUid: string): Record<string, 
     firstName: (pro.firstName || '').slice(0, 60),
     lastName: (pro.lastName || '').slice(0, 60),
     whatsapp: (pro.whatsapp || '').slice(0, 40),
+    whatsapp2: (pro.whatsapp2 || '').slice(0, 40),
+    landlinePhone: (pro.landlinePhone || '').slice(0, 40),
     businessName: (pro.businessName || '').slice(0, 120),
     ownerLabel: (pro.ownerLabel || '').slice(0, 100),
     bio: (pro.bio || '').slice(0, 1200),
@@ -657,6 +659,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     lastName: data.lastName || '',
                     phone: '',
                     whatsapp: data.whatsapp || '',
+                    whatsapp2: data.whatsapp2 || '',
+                    landlinePhone: data.landlinePhone || '',
                     businessName: data.businessName || '',
                     ownerLabel: data.ownerLabel || '',
                     bio: data.bio || '',
@@ -801,6 +805,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             lastName: data.lastName || '',
             phone: (privateData.phone as string) || '',
             whatsapp: data.whatsapp || '',
+            whatsapp2: data.whatsapp2 || '',
+            landlinePhone: data.landlinePhone || '',
             businessName: data.businessName || '',
             ownerLabel: data.ownerLabel || '',
             bio: data.bio || '',
@@ -918,6 +924,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         lastName: data.lastName || '',
         phone: (privateData.phone as string) || '',
         whatsapp: data.whatsapp || '',
+        whatsapp2: data.whatsapp2 || '',
+        landlinePhone: data.landlinePhone || '',
         businessName: data.businessName || '',
         ownerLabel: data.ownerLabel || '',
         bio: data.bio || '',
@@ -1073,6 +1081,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           lastName,
           phone: '',
           whatsapp: '',
+          whatsapp2: '',
+          landlinePhone: '',
           businessName: user.displayName || firstName,
           ownerLabel: '',
           bio: '',
@@ -1270,6 +1280,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         'firstName',
         'lastName',
         'whatsapp',
+        'whatsapp2',
+        'landlinePhone',
         'businessName',
         'ownerLabel',
         'bio',
@@ -1283,7 +1295,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       for (const key of publicStringKeys) {
         if (patch[key] !== undefined) {
           const val = patch[key];
-          if (key === 'ownerLabel' && typeof val === 'string') {
+          if ((key === 'whatsapp2' || key === 'landlinePhone') && typeof val === 'string') {
+            publicUpdate[key] = val.slice(0, 40);
+          } else if (key === 'ownerLabel' && typeof val === 'string') {
             publicUpdate[key] = val.slice(0, 100);
           } else if (key === 'website' && typeof val === 'string') {
             publicUpdate[key] = val.slice(0, 300);

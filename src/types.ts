@@ -58,6 +58,8 @@ export interface Professional {
   lastName: string;
   phone: string; // Número personal/registro (privado)
   whatsapp: string; // WhatsApp público para clientes
+  whatsapp2?: string; // Segundo WhatsApp público opcional
+  landlinePhone?: string; // Teléfono fijo público opcional (solo texto, sin link)
   businessName: string;
   ownerLabel?: string; // Nombre del titular/responsable mostrado como "de: ..."
   bio: string;

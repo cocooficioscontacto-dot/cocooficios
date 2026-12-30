@@ -59,6 +59,8 @@ export function DashboardView() {
   const [businessName, setBusinessName] = useState('');
   const [ownerLabel, setOwnerLabel] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [whatsapp2, setWhatsapp2] = useState('');
+  const [landlinePhone, setLandlinePhone] = useState('');
   const [website, setWebsite] = useState('');
   const [bio, setBio] = useState('');
   const [workingZones, setWorkingZones] = useState<string[]>([]);
@@ -99,6 +101,8 @@ export function DashboardView() {
     setBusinessName(currentProfessional.businessName);
     setOwnerLabel(currentProfessional.ownerLabel || '');
     setWhatsapp(currentProfessional.whatsapp || currentProfessional.phone || '');
+    setWhatsapp2(currentProfessional.whatsapp2 || '');
+    setLandlinePhone(currentProfessional.landlinePhone || '');
     setWebsite(currentProfessional.website || '');
     setBio(currentProfessional.bio);
     setWorkingZones(currentProfessional.workingZones);
@@ -189,6 +193,8 @@ export function DashboardView() {
       businessName: businessName.trim() || `${currentProfessional.firstName} ${currentProfessional.lastName}`,
       ownerLabel: ownerLabel.trim().slice(0, 100),
       whatsapp: whatsapp.trim(),
+      whatsapp2: whatsapp2.trim().slice(0, 40),
+      landlinePhone: landlinePhone.trim().slice(0, 40),
       website: trimmedWebsite.slice(0, 300),
       bio: bio.slice(0, 1500),
       workingZones,
@@ -401,7 +407,7 @@ export function DashboardView() {
                   maxLength={120}
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="Ej: Maxi Lomos · Estudio Cruz del Eje"
+                  placeholder="Ej: Taller San Martín · Panadería La Esquina"
                   className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                 />
               </div>
@@ -419,7 +425,7 @@ export function DashboardView() {
                     maxLength={100}
                     value={ownerLabel}
                     onChange={(e) => setOwnerLabel(e.target.value)}
-                    placeholder="Ej: Maximiliano Delgado · Marcelo González"
+                    placeholder="Ej: Carlos Ramírez · Lucía Fernández"
                     className="w-full pr-3.5 py-2.5 bg-transparent text-slate-900 dark:text-white text-sm focus:outline-none"
                   />
                 </div>
@@ -429,20 +435,55 @@ export function DashboardView() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
-                Número de WhatsApp (visible en tu perfil público)
-              </label>
-              <input
-                type="tel"
-                value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
-                placeholder="Ej: 3549521840 o +54 9 3549 521840"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
-              />
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
-                Las personas verán este número en tu perfil público y podrán escribirte directo por WhatsApp.
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                    WhatsApp principal (visible)
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={40}
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="Ej: 3549521840 o +54 9 3549 521840"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                    Segundo WhatsApp <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span>
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={40}
+                    value={whatsapp2}
+                    onChange={(e) => setWhatsapp2(e.target.value)}
+                    placeholder="Ej: 3549445566"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 -mt-2 leading-snug">
+                Ambos números de WhatsApp aparecerán en tu perfil público con enlace directo para escribirte.
               </p>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                  Teléfono fijo <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span>
+                </label>
+                <input
+                  type="tel"
+                  maxLength={40}
+                  value={landlinePhone}
+                  onChange={(e) => setLandlinePhone(e.target.value)}
+                  placeholder="Ej: (03549) 42-1234"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                />
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
+                  Se mostrará únicamente como número informativo, sin enlace.
+                </p>
+              </div>
             </div>
 
             <div>

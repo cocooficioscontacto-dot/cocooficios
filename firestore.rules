@@ -125,7 +125,7 @@ service cloud.firestore {
         'alertsEnabled', 'verificationStatus', 'reviewCount', 'reviewSum'
       ]) &&
       data.keys().hasOnly([
-        'ownerUid', 'firstName', 'lastName', 'whatsapp', 'businessName',
+        'ownerUid', 'firstName', 'lastName', 'whatsapp', 'whatsapp2', 'landlinePhone', 'businessName',
         'ownerLabel', 'bio', 'baseCity', 'workingZones', 'categories', 'profileImage',
         'gallery', 'address', 'schedules', 'paymentMethods', 'budgetPolicy',
         'issuesInvoice', 'service24h', 'instagram', 'facebook', 'website',
@@ -138,6 +138,8 @@ service cloud.firestore {
       data.firstName is string && data.firstName.size() <= 60 &&
       data.lastName is string && data.lastName.size() <= 60 &&
       data.whatsapp is string && data.whatsapp.size() <= 40 &&
+      isOptionalString(data, 'whatsapp2', 40) &&
+      isOptionalString(data, 'landlinePhone', 40) &&
       data.businessName is string && data.businessName.size() <= 120 &&
       isOptionalString(data, 'ownerLabel', 100) &&
       data.bio is string && data.bio.size() <= 1200 &&
@@ -326,7 +328,7 @@ service cloud.firestore {
           existing().ownerUid == request.auth.uid &&
           incoming().ownerUid == existing().ownerUid &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'firstName', 'lastName', 'whatsapp', 'businessName', 'ownerLabel', 'bio',
+            'firstName', 'lastName', 'whatsapp', 'whatsapp2', 'landlinePhone', 'businessName', 'ownerLabel', 'bio',
             'baseCity', 'workingZones', 'categories', 'profileImage', 'gallery',
             'address', 'schedules', 'paymentMethods', 'budgetPolicy',
             'issuesInvoice', 'service24h', 'instagram', 'facebook', 'website',

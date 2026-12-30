@@ -24,6 +24,8 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   const [whatsapp, setWhatsapp] = useState(
     currentProfessional?.whatsapp || currentProfessional?.phone || ''
   );
+  const [whatsapp2, setWhatsapp2] = useState(currentProfessional?.whatsapp2 || '');
+  const [landlinePhone, setLandlinePhone] = useState(currentProfessional?.landlinePhone || '');
   const [website, setWebsite] = useState(currentProfessional?.website || '');
   const [workingZones, setWorkingZones] = useState<string[]>(
     currentProfessional?.workingZones || []
@@ -80,6 +82,8 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
   const persistDraft = (markComplete = false) => {
     updateProfessional(currentProfessional.id, {
       whatsapp: whatsapp.trim(),
+      whatsapp2: whatsapp2.trim().slice(0, 40),
+      landlinePhone: landlinePhone.trim().slice(0, 40),
       website: website.trim().slice(0, 300),
       workingZones,
       baseCity: workingZones[0] || currentProfessional.baseCity,
@@ -147,6 +151,8 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
     if (skipNote && isKeywordInvalid) {
       updateProfessional(currentProfessional.id, {
         whatsapp: whatsapp.trim(),
+        whatsapp2: whatsapp2.trim().slice(0, 40),
+        landlinePhone: landlinePhone.trim().slice(0, 40),
         website: website.trim().slice(0, 300),
         workingZones,
         baseCity: workingZones[0] || currentProfessional.baseCity,
@@ -220,20 +226,55 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                 </p>
               </div>
 
-              <div>
-                <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
-                  WhatsApp de contacto *
-                </label>
-                <input
-                  type="tel"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder="Ej: 3549123456"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
-                />
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Sin 0 ni 15. A este número te van a escribir los clientes interesados.
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                      WhatsApp principal *
+                    </label>
+                    <input
+                      type="tel"
+                      maxLength={40}
+                      value={whatsapp}
+                      onChange={(e) => setWhatsapp(e.target.value)}
+                      placeholder="Ej: 3549123456"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                      Segundo WhatsApp <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span>
+                    </label>
+                    <input
+                      type="tel"
+                      maxLength={40}
+                      value={whatsapp2}
+                      onChange={(e) => setWhatsapp2(e.target.value)}
+                      placeholder="Ej: 3549445566"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 -mt-2">
+                  Sin 0 ni 15. A estos números te van a escribir los clientes interesados por WhatsApp.
                 </p>
+
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                    Teléfono fijo <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span>
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={40}
+                    value={landlinePhone}
+                    onChange={(e) => setLandlinePhone(e.target.value)}
+                    placeholder="Ej: (03549) 42-1234"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                  />
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Se mostrará únicamente como número informativo, sin enlace.
+                  </p>
+                </div>
               </div>
 
               <div>
@@ -304,7 +345,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                     maxLength={120}
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    placeholder="Ej: Maxi Lomos · Estudio Cruz del Eje"
+                    placeholder="Ej: Taller San Martín · Panadería La Esquina"
                     className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
                   />
                 </div>
@@ -322,7 +363,7 @@ export function OnboardingWizard({ initialStep }: { initialStep: 1 | 2 | 3 }) {
                       maxLength={100}
                       value={ownerLabel}
                       onChange={(e) => setOwnerLabel(e.target.value)}
-                      placeholder="Ej: Maximiliano Delgado · Marcelo González"
+                      placeholder="Ej: Carlos Ramírez · Lucía Fernández"
                       className="w-full pr-3.5 py-2.5 bg-transparent text-slate-900 dark:text-white text-sm focus:outline-none"
                     />
                   </div>

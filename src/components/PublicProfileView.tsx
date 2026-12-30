@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Globe,
   ExternalLink,
+  Phone,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -106,6 +107,9 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
   const isOwner = currentProfessional?.id === pro.id;
   const rawWhatsapp = pro.whatsapp || pro.phone;
   const displayWhatsapp = formatWhatsappDisplay(rawWhatsapp);
+  const rawWhatsapp2 = (pro.whatsapp2 || '').trim();
+  const displayWhatsapp2 = formatWhatsappDisplay(rawWhatsapp2);
+  const displayLandline = (pro.landlinePhone || '').trim();
   const safeWebsiteUrl = formatExternalUrl(pro.website);
   const displayWebsite = formatWebsiteDisplay(pro.website);
   const displayOwner = (pro.ownerLabel || '').trim();
@@ -613,6 +617,40 @@ export function PublicProfileView({ professionalId }: { professionalId: string }
                   >
                     {displayWhatsapp}
                   </a>
+                </div>
+              </div>
+            )}
+
+            {displayWhatsapp2 && (
+              <div className="flex items-start gap-3">
+                <MessageCircle className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+                <div className="text-sm text-slate-700 dark:text-slate-300">
+                  <p className="font-semibold text-slate-900 dark:text-white">WhatsApp alternativo</p>
+                  <a
+                    href={buildWhatsappUrl(
+                      rawWhatsapp2,
+                      `Hola ${pro.firstName}! Te vi en COCO-OFICIOS y quería hacerte una consulta sobre ${
+                        pro.categories[0] || 'tus servicios'
+                      }.`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm font-bold text-[#2042a3] dark:text-blue-400 hover:underline tabular-nums"
+                  >
+                    {displayWhatsapp2}
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {displayLandline && (
+              <div className="flex items-start gap-3">
+                <Phone className="w-4.5 h-4.5 text-[#2042a3] dark:text-blue-400 shrink-0 mt-0.5" />
+                <div className="text-sm text-slate-700 dark:text-slate-300">
+                  <p className="font-semibold text-slate-900 dark:text-white">Teléfono fijo</p>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                    {displayLandline}
+                  </p>
                 </div>
               </div>
             )}

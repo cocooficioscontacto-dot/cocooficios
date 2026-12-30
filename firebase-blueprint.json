@@ -70,6 +70,8 @@
         "firstName": { "type": "string", "maxLength": 60 },
         "lastName": { "type": "string", "maxLength": 60 },
         "whatsapp": { "type": "string", "maxLength": 40 },
+        "whatsapp2": { "type": "string", "maxLength": 40 },
+        "landlinePhone": { "type": "string", "maxLength": 40 },
         "businessName": { "type": "string", "maxLength": 120 },
         "ownerLabel": { "type": "string", "maxLength": 100 },
         "bio": { "type": "string", "maxLength": 1200 },

@@ -140,6 +140,10 @@ export function CategoriesCheckboxSelector({
 
   return (
     <div className="space-y-3">
+      <div className="rounded-xl bg-[#eef2fc]/80 dark:bg-slate-800/80 border border-[#2042a3]/20 dark:border-blue-500/30 px-4 py-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+        <strong className="text-[#2042a3] dark:text-blue-300">Podés elegir varias categorías en este mismo perfil.</strong>{' '}
+        Si ofrecés más de un servicio u oficio, no hace falta que crees un perfil distinto para cada uno: marcá todos los que realizás acá. Solo conviene crear perfiles separados si manejás negocios o emprendimientos distintos.
+      </div>
       <div className="relative">
         <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input

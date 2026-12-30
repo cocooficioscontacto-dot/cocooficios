@@ -10,7 +10,7 @@ export function AboutView() {
       {/* Encabezado */}
       <section className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 py-14 sm:py-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-sm font-bold text-[#2042a3] dark:text-blue-400 mb-3">Sobre COCO-OFICIOS</p>
+          <p className="text-sm font-bold text-[#2042a3] dark:text-blue-400 mb-3">Sobre Nuestro proyecto COCO OFICIOS</p>
           <h1
             className="text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-5"
             style={{ textWrap: 'balance' }}
@@ -18,7 +18,7 @@ export function AboutView() {
             Conectamos trabajo real con personas que buscan soluciones cerca suyo
           </h1>
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Nacimos en el interior para hacer más simple algo que todos vivimos: encontrar
+            Nacimos en Cruz del Eje para hacer más simple algo que todos vivimos: encontrar
             a alguien de confianza cuando hace falta un arreglo, una obra o un servicio en
             casa.
           </p>
@@ -33,16 +33,17 @@ export function AboutView() {
               Nuestra Historia
             </h2>
             <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
-              Muchas veces, conseguir un buen albañil, plomero, electricista o carpintero
-              termina siendo una cadena de mensajes preguntando en grupos o pidiendo un
-              número prestado. Al mismo tiempo, cientos de trabajadores independientes hacen
+              Muchas veces, conseguir un buen albañil, plomero, electricista o carpintero,
+              satisfacer una necesidad del momento o incluso buscar un servicio de cualquier
+              tipo termina siendo una cadena de mensajes preguntando en grupos o pidiendo un
+              número. Al mismo tiempo, cientos de trabajadores independientes hacen
               un laburo excelente, pero pierden oportunidades por no tener un lugar claro
               donde mostrar lo que saben hacer.
             </p>
             <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
-              Así nació <strong>COCO-OFICIOS</strong>: un directorio pensado para nuestras
-              ciudades y pueblos, donde cada profesional tiene su propio perfil con fotos
-              reales, zonas de cobertura y reseñas de clientes, y donde cualquier vecino
+              Así nació <strong>COCO OFICIOS</strong>: una agenda pensada para nuestras
+              ciudades y pueblos, donde cada profesional o emprendedor tiene su propio perfil
+              con fotos reales, zonas de cobertura y reseñas de clientes, y donde cualquier vecino
               puede encontrar ayuda en segundos y escribirle directo por WhatsApp.
             </p>
           </div>
@@ -76,12 +77,12 @@ export function AboutView() {
               {
                 icon: Handshake,
                 title: 'El trato directo',
-                desc: 'Creemos que las mejores soluciones se acuerdan mano a mano. Por eso no cobramos comisiones por trabajo ni nos metemos en el presupuesto entre cliente y profesional.',
+                desc: 'Creemos que las mejores soluciones se acuerdan mano a mano. Por eso no cobramos comisiones por trabajo ni nos metemos en el presupuesto entre cliente y profesional o los emprendedores, comercios, etc.',
               },
               {
                 icon: Award,
                 title: 'La reputación real',
-                desc: 'El trabajo bien hecho merece recomendarse. Cada calificación y comentario nace de vecinos reales para premiar la puntualidad, la honestidad y la prolijidad.',
+                desc: 'El trabajo bien hecho merece recomendarse. Cada calificación y comentario nace de vecinos reales para premiar la puntualidad, la honestidad, la prolijidad y la calidad.',
               },
               {
                 icon: Wrench,
@@ -114,7 +115,7 @@ export function AboutView() {
             ¿De qué lado estás hoy?
           </h2>
           <p className="text-base text-slate-600 dark:text-slate-400 mt-2">
-            Elegí tu camino y empezá a usar COCO-OFICIOS ahora mismo.
+            Elegí tu camino y empezá a usar COCO OFICIOS ahora mismo.
           </p>
         </div>
 
@@ -125,7 +126,7 @@ export function AboutView() {
             </div>
             <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-2">¿Sos cliente?</h3>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed mb-8 flex-1">
-              Buscá el oficio que necesitás en tu ciudad, revisá fotos de trabajos reales y
+              Buscá el oficio o servicio que necesitás en tu ciudad, revisá fotos de trabajos reales y
               calificaciones de otros vecinos, y escribile directo al profesional. Gratis
               siempre.
             </p>
@@ -147,7 +148,7 @@ export function AboutView() {
               ¿Sos profesional?
             </h3>
             <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed mb-8 flex-1">
-              Mostrá tus oficios en todas las zonas donde trabajás, cargá tu galería y
+              Mostrá tus oficios y/o servicios en todas las zonas donde trabajás, podés seleccionar varias categorias, cargá tu galería y 
               recibí consultas directas a tu WhatsApp. Creá tu perfil gratis, sin costos ni
               comisiones.
             </p>
