@@ -65,12 +65,14 @@ export function AdminView() {
     cities,
     partnerBusinesses,
     zoneSuggestions,
+    deletedProfiles,
     subscriptionConfig,
     toggleProfessionalVisibility,
     toggleProfessionalTag,
     renameProfessionalTag,
     updateProfessional,
     deleteProfessionalAccount,
+    removeDeletedProfileRecord,
     sendAdminMessage,
     approvePremiumVerification,
     rejectPremiumVerification,
@@ -89,7 +91,7 @@ export function AdminView() {
   } = useApp();
 
   // Tabs del panel principal y vista de configuración (engranaje)
-  const [activeTab, setActiveTab] = useState<'pros' | 'taxonomy' | 'partners' | 'settings'>('pros');
+  const [activeTab, setActiveTab] = useState<'pros' | 'taxonomy' | 'partners' | 'deleted' | 'settings'>('pros');
   const [settingsTab, setSettingsTab] = useState<'charts' | 'contact' | 'security'>('charts');
   const [proFilter, setProFilter] = useState('');
   const [loadingCapId, setLoadingCapId] = useState<string | null>(null);
@@ -408,6 +410,7 @@ export function AdminView() {
           { id: 'pros', label: `Profesionales (${professionals.length})` },
           { id: 'taxonomy', label: 'Categorías y Ciudades' },
           { id: 'partners', label: `Negocios (${partnerBusinesses.length})` },
+          { id: 'deleted', label: `Eliminados (${deletedProfiles.length})` },
         ].map((t) => (
           <button
             key={t.id}
@@ -1301,6 +1304,138 @@ export function AdminView() {
           </div>
         </section>
       )}
+
+      {/* TAB 4: PERFILES ELIMINADOS (separados por quién los eliminó) */}
+      {activeTab === 'deleted' && (() => {
+        const deletedByAdmin = deletedProfiles.filter((d) => d.deletedBy === 'admin');
+        const deletedByPro = deletedProfiles.filter((d) => d.deletedBy === 'professional');
+
+        const formatDeletedAt = (raw: string) => {
+          if (!raw) return 'Sin fecha';
+          if (raw.includes('T')) {
+            const parsed = new Date(raw);
+            if (!Number.isNaN(parsed.getTime())) {
+              return parsed.toLocaleString('es-AR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              });
+            }
+          }
+          return formatDateES(raw);
+        };
+
+        const renderDeletedList = (
+          items: typeof deletedProfiles,
+          emptyText: string,
+          accentClass: string
+        ) => {
+          if (items.length === 0) {
+            return (
+              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                {emptyText}
+              </div>
+            );
+          }
+          return (
+            <div className="space-y-3">
+              {items.map((rec) => (
+                <div
+                  key={rec.id}
+                  className={`rounded-xl border p-4 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${accentClass}`}
+                >
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                        {`${rec.firstName} ${rec.lastName}`.trim() || 'Sin nombre'}
+                      </h3>
+                      {rec.businessName && (
+                        <>
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                            ·
+                          </span>
+                          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                            {rec.businessName}
+                          </span>
+                        </>
+                      )}
+                      {rec.ownerLabel && (
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          (de {rec.ownerLabel})
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {rec.email || 'Sin correo'} · Tel/WA: {rec.whatsapp || rec.phone || 'Sin dato'}
+                    </p>
+                    <p className="text-xs text-slate-700 dark:text-slate-300">
+                      <strong>Rubros:</strong> {rec.categories.join(', ') || 'Sin asignar'}{' '}
+                      <span className="mx-1.5 text-slate-300 dark:text-slate-600">|</span>
+                      <strong>Zonas:</strong> {rec.workingZones.join(', ') || 'Sin asignar'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums pt-0.5">
+                      Registro: {rec.registeredAt ? formatDateES(rec.registeredAt) : 'Sin dato'} ·
+                      Eliminado: {formatDeletedAt(rec.deletedAt)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void removeDeletedProfileRecord(rec.id)}
+                    title="Quitar de este historial"
+                    aria-label="Quitar registro de eliminados"
+                    className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-red-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Quitar</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          );
+        };
+
+        return (
+          <section className="space-y-6 animate-fade-in">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              {/* Listado 1: Eliminados por administración */}
+              <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+                <div>
+                  <h2 className="text-lg font-extrabold text-[#2042a3] dark:text-blue-400">
+                    Eliminados por administración ({deletedByAdmin.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Cuentas quitadas desde este panel (erróneas, duplicadas o a pedido del titular).
+                  </p>
+                </div>
+                {renderDeletedList(
+                  deletedByAdmin,
+                  'No hay perfiles eliminados por administración.',
+                  'border-slate-200 dark:border-slate-800'
+                )}
+              </div>
+
+              {/* Listado 2: Eliminados por los mismos profesionales */}
+              <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+                <div>
+                  <h2 className="text-lg font-extrabold text-amber-700 dark:text-amber-400">
+                    Eliminados por los profesionales ({deletedByPro.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Cuentas dadas de baja directamente por cada profesional desde su panel.
+                  </p>
+                </div>
+                {renderDeletedList(
+                  deletedByPro,
+                  'Ningún profesional eliminó su cuenta todavía.',
+                  'border-amber-200/80 dark:border-amber-900/60'
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* VISTA DEL ENGRANAJE: CONFIGURACIÓN, GRÁFICOS, CONTACTO Y ACCESO ADMIN */}
       {activeTab === 'settings' && (

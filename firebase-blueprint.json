@@ -202,6 +202,29 @@
         "updatedAt": { "type": "string", "maxLength": 40 }
       },
       "required": ["version", "updatedAt"]
+    },
+    "DeletedProfile": {
+      "title": "DeletedProfile",
+      "description": "Admin-only audit record of a deleted professional profile, recording whether it was deleted by admin or by the professional.",
+      "type": "object",
+      "properties": {
+        "originalProId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "firstName": { "type": "string", "maxLength": 60 },
+        "lastName": { "type": "string", "maxLength": 60 },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "ownerLabel": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "categories": { "type": "array" },
+        "workingZones": { "type": "array" },
+        "registeredAt": { "type": "string", "maxLength": 20 },
+        "deletedAt": { "type": "string", "maxLength": 40 },
+        "deletedBy": { "type": "string", "enum": ["admin", "professional"] },
+        "deletedByEmail": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["originalProId", "ownerUid", "firstName", "lastName", "businessName", "email", "phone", "whatsapp", "categories", "workingZones", "registeredAt", "deletedAt", "deletedBy"]
     }
   },
   "firestore": {
@@ -260,6 +283,10 @@
     "/zoneSuggestions/{suggestionId}": {
       "schema": { "$ref": "#/entities/ZoneSuggestion" },
       "description": "Publicly submitted zone suggestions (read restricted to admin)."
+    },
+    "/deletedProfiles/{recordId}": {
+      "schema": { "$ref": "#/entities/DeletedProfile" },
+      "description": "Deleted profile records separated by admin vs self-deletion (read/delete restricted to admin)."
     }
   }
 }

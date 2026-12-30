@@ -234,6 +234,34 @@ service cloud.firestore {
         data.date is string && data.date.size() <= 20;
     }
 
+    function isValidDeletedProfile(data) {
+      return data.keys().hasAll([
+        'originalProId', 'ownerUid', 'firstName', 'lastName', 'businessName',
+        'email', 'phone', 'whatsapp', 'categories', 'workingZones',
+        'registeredAt', 'deletedAt', 'deletedBy'
+      ]) &&
+      data.keys().hasOnly([
+        'originalProId', 'ownerUid', 'firstName', 'lastName', 'businessName',
+        'ownerLabel', 'email', 'phone', 'whatsapp', 'categories', 'workingZones',
+        'registeredAt', 'deletedAt', 'deletedBy', 'deletedByEmail'
+      ]) &&
+      data.originalProId is string && data.originalProId.size() >= 1 && data.originalProId.size() <= 128 &&
+      data.ownerUid is string && data.ownerUid.size() <= 128 &&
+      data.firstName is string && data.firstName.size() <= 60 &&
+      data.lastName is string && data.lastName.size() <= 60 &&
+      data.businessName is string && data.businessName.size() <= 120 &&
+      isOptionalString(data, 'ownerLabel', 100) &&
+      data.email is string && data.email.size() <= 160 &&
+      data.phone is string && data.phone.size() <= 40 &&
+      data.whatsapp is string && data.whatsapp.size() <= 40 &&
+      isStringList(data.categories, 15) &&
+      isStringList(data.workingZones, 30) &&
+      data.registeredAt is string && data.registeredAt.size() <= 20 &&
+      data.deletedAt is string && data.deletedAt.size() >= 1 && data.deletedAt.size() <= 40 &&
+      data.deletedBy in ['admin', 'professional'] &&
+      isOptionalString(data, 'deletedByEmail', 160);
+    }
+
     function isOwnerOfPro(proId) {
       return isVerifiedUser() &&
         exists(/databases/$(database)/documents/professionals/$(proId)) &&
@@ -416,6 +444,17 @@ service cloud.firestore {
       allow create: if isValidId(suggestionId) && isValidZoneSuggestion(incoming());
       allow update: if false;
       allow delete: if isValidId(suggestionId) && isAdmin();
+    }
+
+    match /deletedProfiles/{recordId} {
+      allow get: if isValidId(recordId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(recordId) && isVerifiedUser() && isValidDeletedProfile(incoming()) && (
+        (isAdmin() && incoming().deletedBy == 'admin') ||
+        (incoming().ownerUid == request.auth.uid && incoming().deletedBy == 'professional')
+      );
+      allow update: if false;
+      allow delete: if isValidId(recordId) && isAdmin();
     }
   }
 }

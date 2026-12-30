@@ -26,6 +26,7 @@ import {
   CapDocument,
   Category,
   City,
+  DeletedProfileRecord,
   PartnerBusiness,
   Professional,
   Review,
@@ -340,6 +341,7 @@ interface AppContextValue {
   partnerBusinesses: PartnerBusiness[];
   subscriptionConfig: SubscriptionConfig;
   zoneSuggestions: ZoneSuggestion[];
+  deletedProfiles: DeletedProfileRecord[];
 
   // Sesión profesional
   currentProfessional: Professional | null;
@@ -353,6 +355,7 @@ interface AppContextValue {
   loadProfessionalReviews: (id: string) => Promise<void>;
   loadProfessionalGallery: (id: string) => Promise<void>;
   deleteProfessionalAccount: (id: string, options?: { byAdmin?: boolean }) => Promise<void>;
+  removeDeletedProfileRecord: (recordId: string) => Promise<void>;
 
   // Reseñas
   addReview: (professionalId: string, review: Omit<Review, 'id' | 'date'>) => Promise<void>;
@@ -458,6 +461,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => initialCacheRef.current?.subscriptionConfig ?? DEFAULT_SUBSCRIPTION_CONFIG
   );
   const [zoneSuggestions, setZoneSuggestions] = useState<ZoneSuggestion[]>([]);
+  const [deletedProfiles, setDeletedProfiles] = useState<DeletedProfileRecord[]>([]);
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
@@ -781,10 +785,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const task = (async (): Promise<Professional[]> => {
       try {
-        const [allProsSnap, reqSnap, sugSnap] = await Promise.all([
+        const [allProsSnap, reqSnap, sugSnap, delSnap] = await Promise.all([
           getDocs(query(collection(db, 'professionals'), limit(200))),
           getDocs(query(collection(db, 'serviceRequests'), limit(100))),
           getDocs(query(collection(db, 'zoneSuggestions'), limit(100))),
+          getDocs(query(collection(db, 'deletedProfiles'), limit(200))).catch(() => null),
         ]);
 
       const prosWithPrivate = await Promise.all(
@@ -858,6 +863,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setZoneSuggestions(
         sugSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ZoneSuggestion, 'id'>) }))
       );
+      if (delSnap) {
+        const list = delSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<DeletedProfileRecord, 'id'>),
+        }));
+        list.sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
+        setDeletedProfiles(list);
+      }
       return prosWithPrivate;
     } catch (error) {
       if (isQuotaExceededError(error)) {
@@ -992,6 +1005,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setCurrentUserId(null);
         setRequests([]);
         setZoneSuggestions([]);
+        setDeletedProfiles([]);
         setAuthReady(true);
         return;
       }
@@ -1552,6 +1566,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const deleteProfessionalAccount = useCallback(
     async (id: string, options?: { byAdmin?: boolean }) => {
       try {
+        const target = professionals.find((p) => p.id === id);
+        const byAdmin = Boolean(options?.byAdmin);
+        const recordId = generateId('del');
+        const deletedAt = new Date().toISOString().slice(0, 40);
+        const recordPayload: Omit<DeletedProfileRecord, 'id'> = {
+          originalProId: id.slice(0, 128),
+          ownerUid: (byAdmin
+            ? target?.ownerUid || ''
+            : authUser?.uid || target?.ownerUid || ''
+          ).slice(0, 128),
+          firstName: (target?.firstName || '').slice(0, 60),
+          lastName: (target?.lastName || '').slice(0, 60),
+          businessName: (target?.businessName || '').slice(0, 120),
+          ...(target?.ownerLabel ? { ownerLabel: target.ownerLabel.slice(0, 100) } : {}),
+          email: (target?.email || (!byAdmin ? authUser?.email || '' : '')).slice(0, 160),
+          phone: (target?.phone || '').slice(0, 40),
+          whatsapp: (target?.whatsapp || '').slice(0, 40),
+          categories: (target?.categories || []).slice(0, 15),
+          workingZones: (target?.workingZones || []).slice(0, 30),
+          registeredAt: (target?.registeredAt || '').slice(0, 20),
+          deletedAt,
+          deletedBy: byAdmin ? 'admin' : 'professional',
+          ...(authUser?.email ? { deletedByEmail: authUser.email.slice(0, 160) } : {}),
+        };
+
+        await setDoc(doc(db, 'deletedProfiles', recordId), recordPayload).catch((err) => {
+          console.error('No se pudo registrar el perfil en eliminados:', err);
+        });
+
         await deleteDoc(doc(db, 'professionals', id, 'public', 'gallery')).catch(() => {});
         await deleteDoc(doc(db, 'professionals', id, 'private', 'cap')).catch(() => {});
         await deleteDoc(doc(db, 'professionals', id, 'private', 'account')).catch(() => {});
@@ -1559,15 +1602,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         removeCachedReviews(id);
         await bumpCatalogVersion();
         setProfessionals((prev) => prev.filter((p) => p.id !== id));
+        setDeletedProfiles((prev) => [{ id: recordId, ...recordPayload }, ...prev]);
         if (currentUserId === id) {
           setCurrentUserId(null);
-          if (!options?.byAdmin) {
+          if (!byAdmin) {
             setRoute({ page: 'home' });
           }
         }
         showToast(
-          options?.byAdmin
-            ? 'Perfil eliminado correctamente de la plataforma.'
+          byAdmin
+            ? 'Perfil eliminado y movido a la pestaña Eliminados.'
             : 'Tu cuenta y todos tus datos fueron eliminados permanentemente.',
           'info'
         );
@@ -1575,7 +1619,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleFirestoreError(error, OperationType.DELETE, `professionals/${id}`);
       }
     },
-    [currentUserId, showToast]
+    [authUser, bumpCatalogVersion, currentUserId, professionals, showToast]
+  );
+
+  const removeDeletedProfileRecord = useCallback(
+    async (recordId: string) => {
+      try {
+        await deleteDoc(doc(db, 'deletedProfiles', recordId));
+        setDeletedProfiles((prev) => prev.filter((d) => d.id !== recordId));
+        showToast('Registro quitado de Eliminados.', 'info');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `deletedProfiles/${recordId}`);
+      }
+    },
+    [showToast]
   );
 
   // ── Reseñas públicas ───────────────────────────────────────────────────
@@ -2210,6 +2267,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         partnerBusinesses,
         subscriptionConfig,
         zoneSuggestions,
+        deletedProfiles,
         currentProfessional,
         isAdminAuthenticated,
         loginWithGoogle,
@@ -2221,6 +2279,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loadProfessionalReviews,
         loadProfessionalGallery,
         deleteProfessionalAccount,
+        removeDeletedProfileRecord,
         addReview,
         addServiceRequest,
         takeServiceRequest,

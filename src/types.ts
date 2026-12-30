@@ -153,6 +153,25 @@ export interface SubscriptionConfig {
   dueWindowText: string;
 }
 
+export interface DeletedProfileRecord {
+  id: string;
+  originalProId: string;
+  ownerUid: string;
+  firstName: string;
+  lastName: string;
+  businessName: string;
+  ownerLabel?: string;
+  email: string;
+  phone: string;
+  whatsapp: string;
+  categories: string[];
+  workingZones: string[];
+  registeredAt: string;
+  deletedAt: string;
+  deletedBy: 'admin' | 'professional';
+  deletedByEmail?: string;
+}
+
 export type AppRoute =
   | { page: 'home' }
   | { page: 'about' }
