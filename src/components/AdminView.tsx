@@ -20,6 +20,8 @@ import {
   Store,
   FileText,
   Database,
+  ChevronDown,
+  AlertTriangle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PRIMARY_ADMIN_EMAIL } from '../lib/firebase';
@@ -27,6 +29,7 @@ import { SUGGESTED_TAGS } from '../data/seedData';
 import {
   buildWhatsappUrl,
   formatDateES,
+  formatExternalUrl,
   getCategoryIcon,
   getCategoryIconLabel,
   isPremiumVerified,
@@ -40,6 +43,10 @@ import {
 } from './VerificationBadge';
 import { CapPreviewModal } from './CapPreviewModal';
 import { CategoryIconPicker } from './CategoryIconPicker';
+import {
+  ZonesMultiSelect,
+  CategoriesCheckboxSelector,
+} from './ProfileFormFields';
 
 
 export function AdminView() {
@@ -62,6 +69,8 @@ export function AdminView() {
     toggleProfessionalVisibility,
     toggleProfessionalTag,
     renameProfessionalTag,
+    updateProfessional,
+    deleteProfessionalAccount,
     sendAdminMessage,
     approvePremiumVerification,
     rejectPremiumVerification,
@@ -115,6 +124,48 @@ export function AdminView() {
 
   // Modal vista previa CAP
   const [capTargetId, setCapTargetId] = useState<string | null>(null);
+
+  // Menú desplegable de acciones por profesional (Editar / Eliminar)
+  const [openActionsProId, setOpenActionsProId] = useState<string | null>(null);
+
+  // Modal editar profesional desde Admin
+  const [editProId, setEditProId] = useState<string | null>(null);
+  const [editProFirstName, setEditProFirstName] = useState('');
+  const [editProLastName, setEditProLastName] = useState('');
+  const [editProBusinessName, setEditProBusinessName] = useState('');
+  const [editProOwnerLabel, setEditProOwnerLabel] = useState('');
+  const [editProWhatsapp, setEditProWhatsapp] = useState('');
+  const [editProWhatsapp2, setEditProWhatsapp2] = useState('');
+  const [editProLandline, setEditProLandline] = useState('');
+  const [editProWebsite, setEditProWebsite] = useState('');
+  const [editProAddress, setEditProAddress] = useState('');
+  const [editProBio, setEditProBio] = useState('');
+  const [editProZones, setEditProZones] = useState<string[]>([]);
+  const [editProCategories, setEditProCategories] = useState<string[]>([]);
+  const [savingEditPro, setSavingEditPro] = useState(false);
+
+  // Modal confirmar eliminación de profesional desde Admin
+  const [deleteProId, setDeleteProId] = useState<string | null>(null);
+  const [deletingPro, setDeletingPro] = useState(false);
+
+  useEffect(() => {
+    if (!openActionsProId) return;
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('[data-pro-actions-menu]')) {
+        setOpenActionsProId(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenActionsProId(null);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [openActionsProId]);
 
   // Form categorías
   const [newCatName, setNewCatName] = useState('');
@@ -220,6 +271,73 @@ export function AdminView() {
   const messageTarget = professionals.find((p) => p.id === messageTargetId) || null;
   const tagTarget = professionals.find((p) => p.id === tagTargetId) || null;
   const capTarget = professionals.find((p) => p.id === capTargetId) || null;
+  const editProTarget = professionals.find((p) => p.id === editProId) || null;
+  const deleteProTarget = professionals.find((p) => p.id === deleteProId) || null;
+
+  const openEditProModal = (pro: typeof professionals[number]) => {
+    setOpenActionsProId(null);
+    setEditProId(pro.id);
+    setEditProFirstName(pro.firstName || '');
+    setEditProLastName(pro.lastName || '');
+    setEditProBusinessName(pro.businessName || '');
+    setEditProOwnerLabel(pro.ownerLabel || '');
+    setEditProWhatsapp(pro.whatsapp || '');
+    setEditProWhatsapp2(pro.whatsapp2 || '');
+    setEditProLandline(pro.landlinePhone || '');
+    setEditProWebsite(pro.website || '');
+    setEditProAddress(pro.address || '');
+    setEditProBio(pro.bio || '');
+    setEditProZones(pro.workingZones || []);
+    setEditProCategories(pro.categories || []);
+  };
+
+  const handleSaveEditPro = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editProTarget) return;
+    const trimmedWebsite = editProWebsite.trim();
+    if (trimmedWebsite && !formatExternalUrl(trimmedWebsite)) {
+      showToast(
+        'Ingresá un enlace válido para la web o portfolio (ej: https://linktr.ee/usuario).',
+        'error'
+      );
+      return;
+    }
+    setSavingEditPro(true);
+    try {
+      await updateProfessional(editProTarget.id, {
+        firstName: editProFirstName.trim().slice(0, 60),
+        lastName: editProLastName.trim().slice(0, 60),
+        businessName:
+          editProBusinessName.trim().slice(0, 120) ||
+          `${editProFirstName.trim()} ${editProLastName.trim()}`.trim(),
+        ownerLabel: editProOwnerLabel.trim().slice(0, 100),
+        whatsapp: editProWhatsapp.trim().slice(0, 40),
+        whatsapp2: editProWhatsapp2.trim().slice(0, 40),
+        landlinePhone: editProLandline.trim().slice(0, 40),
+        website: trimmedWebsite.slice(0, 300),
+        address: editProAddress.trim().slice(0, 200),
+        bio: editProBio.slice(0, 1200),
+        workingZones: editProZones,
+        baseCity: editProZones[0] || editProTarget.baseCity,
+        categories: editProCategories,
+      });
+      setEditProId(null);
+      showToast('Perfil actualizado desde administración.');
+    } finally {
+      setSavingEditPro(false);
+    }
+  };
+
+  const handleConfirmDeletePro = async () => {
+    if (!deleteProTarget) return;
+    setDeletingPro(true);
+    try {
+      await deleteProfessionalAccount(deleteProTarget.id, { byAdmin: true });
+      setDeleteProId(null);
+    } finally {
+      setDeletingPro(false);
+    }
+  };
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -448,6 +566,55 @@ export function AdminView() {
                       </>
                     )}
                   </button>
+
+                  {/* Desplegable Editar / Eliminar */}
+                  <div className="relative" data-pro-actions-menu>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenActionsProId((prev) => (prev === pro.id ? null : pro.id))
+                      }
+                      aria-haspopup="menu"
+                      aria-expanded={openActionsProId === pro.id}
+                      className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#2042a3] hover:text-[#2042a3] dark:hover:text-blue-400 inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                    >
+                      <span>Opciones</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform ${
+                          openActionsProId === pro.id ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {openActionsProId === pro.id && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 mt-1.5 w-44 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 py-1.5 overflow-hidden animate-fade-in"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => openEditProModal(pro)}
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#eef2fc] dark:hover:bg-slate-700 hover:text-[#2042a3] dark:hover:text-blue-300 flex items-center gap-2.5 transition-colors"
+                        >
+                          <Pencil className="w-3.5 h-3.5 shrink-0" />
+                          <span>Editar perfil</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenActionsProId(null);
+                            setDeleteProId(pro.id);
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 flex items-center gap-2.5 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Eliminar cuenta</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Verificación CAP / Verificado Premium */}
                   {(pro.hasCapDocument || pro.capDocument) && (
@@ -1613,6 +1780,274 @@ export function AdminView() {
             },
           }}
         />
+      )}
+
+      {/* Modal: Editar perfil profesional desde Administración */}
+      {editProTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-[2px]"
+          onClick={() => !savingEditPro && setEditProId(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden animate-fade-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+              <div>
+                <h3 className="text-base font-extrabold text-[#2042a3] dark:text-blue-400">
+                  Editar perfil: {editProTarget.firstName} {editProTarget.lastName}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {editProTarget.email || 'Sin correo registrado'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingEditPro}
+                onClick={() => setEditProId(null)}
+                className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                aria-label="Cerrar edición"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSaveEditPro}
+              className="p-6 space-y-4 overflow-y-auto flex-1"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Nombre
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    maxLength={60}
+                    value={editProFirstName}
+                    onChange={(e) => setEditProFirstName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Apellido
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={editProLastName}
+                    onChange={(e) => setEditProLastName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Nombre del negocio o título
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={editProBusinessName}
+                    onChange={(e) => setEditProBusinessName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    De: (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={editProOwnerLabel}
+                    onChange={(e) => setEditProOwnerLabel(e.target.value)}
+                    placeholder="Ej: Carlos Ramírez"
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    WhatsApp principal
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={40}
+                    value={editProWhatsapp}
+                    onChange={(e) => setEditProWhatsapp(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Segundo WhatsApp
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={40}
+                    value={editProWhatsapp2}
+                    onChange={(e) => setEditProWhatsapp2(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Teléfono fijo
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={40}
+                    value={editProLandline}
+                    onChange={(e) => setEditProLandline(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Página web / Linktree / portfolio
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={300}
+                    value={editProWebsite}
+                    onChange={(e) => setEditProWebsite(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Dirección / Taller (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={editProAddress}
+                    onChange={(e) => setEditProAddress(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Descripción / Biografía
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={1200}
+                  value={editProBio}
+                  onChange={(e) => setEditProBio(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-[#2042a3] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Zonas de trabajo
+                </label>
+                <ZonesMultiSelect selected={editProZones} onChange={setEditProZones} />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Oficios / Categorías
+                </label>
+                <CategoriesCheckboxSelector
+                  selected={editProCategories}
+                  onChange={setEditProCategories}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={savingEditPro}
+                  onClick={() => setEditProId(null)}
+                  className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEditPro}
+                  className="px-5 py-2 rounded-lg bg-[#2042a3] text-white text-xs font-bold hover:bg-[#17317c] disabled:opacity-60"
+                >
+                  {savingEditPro ? 'Guardando...' : 'Guardar cambios'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Confirmar eliminación de cuenta desde Administración */}
+      {deleteProTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-[2px]"
+          onClick={() => !deletingPro && setDeleteProId(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-red-200 dark:border-red-900 shadow-2xl p-6 space-y-4 animate-fade-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-extrabold text-red-700 dark:text-red-400">
+                  ¿Eliminar este perfil?
+                </h3>
+                <p className="text-sm font-bold text-slate-900 dark:text-white mt-1 truncate">
+                  {deleteProTarget.firstName} {deleteProTarget.lastName}
+                  {deleteProTarget.businessName && ` · ${deleteProTarget.businessName}`}
+                </p>
+                {deleteProTarget.email && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {deleteProTarget.email}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Esta acción borrará definitivamente el perfil público, los datos privados, la galería
+              y el certificado CAP (si tuviera) de la base de datos.{' '}
+              <strong>No se puede deshacer.</strong>
+            </p>
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={deletingPro}
+                onClick={() => setDeleteProId(null)}
+                className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deletingPro}
+                onClick={handleConfirmDeletePro}
+                className="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 disabled:opacity-60 inline-flex items-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{deletingPro ? 'Eliminando...' : 'Eliminar cuenta'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

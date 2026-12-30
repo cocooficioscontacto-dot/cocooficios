@@ -352,7 +352,7 @@ interface AppContextValue {
   loadCapDocument: (id: string) => Promise<CapDocument | null>;
   loadProfessionalReviews: (id: string) => Promise<void>;
   loadProfessionalGallery: (id: string) => Promise<void>;
-  deleteProfessionalAccount: (id: string) => Promise<void>;
+  deleteProfessionalAccount: (id: string, options?: { byAdmin?: boolean }) => Promise<void>;
 
   // Reseñas
   addReview: (professionalId: string, review: Omit<Review, 'id' | 'date'>) => Promise<void>;
@@ -1550,7 +1550,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const deleteProfessionalAccount = useCallback(
-    async (id: string) => {
+    async (id: string, options?: { byAdmin?: boolean }) => {
       try {
         await deleteDoc(doc(db, 'professionals', id, 'public', 'gallery')).catch(() => {});
         await deleteDoc(doc(db, 'professionals', id, 'private', 'cap')).catch(() => {});
@@ -1561,9 +1561,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setProfessionals((prev) => prev.filter((p) => p.id !== id));
         if (currentUserId === id) {
           setCurrentUserId(null);
-          setRoute({ page: 'home' });
+          if (!options?.byAdmin) {
+            setRoute({ page: 'home' });
+          }
         }
-        showToast('Tu cuenta y todos tus datos fueron eliminados permanentemente.', 'info');
+        showToast(
+          options?.byAdmin
+            ? 'Perfil eliminado correctamente de la plataforma.'
+            : 'Tu cuenta y todos tus datos fueron eliminados permanentemente.',
+          'info'
+        );
       } catch (error) {
         handleFirestoreError(error, OperationType.DELETE, `professionals/${id}`);
       }
